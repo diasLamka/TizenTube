@@ -2,7 +2,7 @@
 
 > **Version modifiée** (décembre 2026) de [reisxd/TizenTube](https://github.com/reisxd/TizenTube), sous la même licence GPL-3.0.
 >
-> Ajouts, dans « Mes ajouts » en tête des réglages : minuterie de veille, vitesse mémorisée par chaîne, zoom contre les bandes noires, barre de lecture réglable avec temps restant et heure de fin, voile allégé, sauts réglables, répétition, retour au début, arrêt de l'enchaînement automatique, piste audio d'origine, marque-pages, annulation du dernier saut, liste « à finir », filtre par durée, groupes de chaînes, réglages par chaîne, mode nuit, touches assignables, couleur de barre au choix, blocage de chaînes et de mots, sauvegarde et restauration des réglages, traduction française complétée. La mise à jour intégrée est désactivée.
+> Ajouts, dans « Mes ajouts » en tête des réglages : minuterie de veille, vitesse mémorisée par chaîne, zoom contre les bandes noires, barre de lecture réglable avec temps restant et heure de fin, voile allégé, sauts réglables, répétition, retour au début, arrêt de l'enchaînement automatique, piste audio d'origine, marque-pages, annulation du dernier saut, liste « à finir », filtre par durée, groupes de chaînes, réglages par chaîne, mode nuit, touches assignables, couleur de barre au choix, mini lecteur aux coins arrondis, blocage de chaînes et de mots, sauvegarde et restauration des réglages, traduction française complétée. La mise à jour intégrée est désactivée.
 >
 > La branche `live` contient le script construit, celui que l'application charge.
 

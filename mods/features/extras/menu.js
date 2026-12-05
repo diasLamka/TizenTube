@@ -12,6 +12,7 @@ import { setChannelSpeed, forgetChannelSpeed, applyPreferredSpeed } from './chan
 import { blockChannel, unblockChannel, addBlockedWord, removeBlockedWord } from './blocklist.js';
 import { BAR_COLORS, BAR_SIZES, SHADE_CHOICES, barColorLabel, barSizeLabel, shadeLabel, isHexColor, previewBarColor } from './playerBar.js';
 import { openColorPicker } from './colorPicker.js';
+import './pipCorners.js';
 import { REWIND_CHOICES, rewindLabel, undoJump } from './jumps.js';
 import { activeGroup, maxMinutes } from './feedFilters.js';
 import { unfinishedList } from './unfinished.js';
