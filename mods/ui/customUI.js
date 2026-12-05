@@ -123,6 +123,20 @@ function applyPatches() {
             }
         }
 
+        if (engagementActionButton && configRead('showRestartButton')) {
+            const previousActions = inst[engagementActionButton];
+            inst[engagementActionButton] = function () {
+                const res = previousActions.apply(this, arguments);
+                res.find(item => item.type === 'TTX_RESTART_BUTTON') || res.push({
+                    type: 'TTX_RESTART_BUTTON',
+                    button: {
+                        buttonRenderer: ButtonRenderer(false, t('extras.playback.restart'), 'REPLAY', { customAction: { action: 'TTX_RESTART' } })
+                    }
+                });
+                return res;
+            };
+        }
+
         if (!configRead('enableSuperThanksButton')) {
             const origEngagementActionButton = inst[engagementActionButton];
             inst[engagementActionButton] = function () {

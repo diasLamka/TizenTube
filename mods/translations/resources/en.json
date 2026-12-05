@@ -347,6 +347,14 @@
             "done": "Playback paused."
         },
         "bar": {
+            "shade": "Shade behind the controls",
+            "restartButton": "\"Start over\" button",
+            "skipped": "  ·  {{time}} skipped",
+            "shades": {
+                "default": "Original",
+                "light": "Light",
+                "none": "None"
+            },
             "title": "Progress bar",
             "showEndTime": "Remaining time and end time",
             "endTime": "{{remaining}} left  ·  Ends at {{end}}",
@@ -368,6 +376,18 @@
                 "thick": "Thick",
                 "thicker": "Extra thick"
             }
+        },
+        "playback": {
+            "title": "Playback",
+            "restart": "Start over",
+            "loop": "Repeat this video",
+            "loopOn": "On for this video",
+            "noAutoplay": "Do not autoplay the next video",
+            "seek": "Left and right skip",
+            "seekDefault": "Original",
+            "seconds": "{{count}} seconds",
+            "seekHint": "While the controls are hidden",
+            "originalAudio": "Always use the original audio track"
         },
         "zoom": {
             "title": "Zoom",

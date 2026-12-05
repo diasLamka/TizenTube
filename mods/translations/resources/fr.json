@@ -350,6 +350,14 @@
             "done": "Lecture mise en pause."
         },
         "bar": {
+            "shade": "Voile sous les commandes",
+            "restartButton": "Bouton « Reprendre depuis le début »",
+            "skipped": "  ·  {{time}} sautés",
+            "shades": {
+                "default": "D'origine",
+                "light": "Léger",
+                "none": "Aucun"
+            },
             "title": "Barre de lecture",
             "showEndTime": "Temps restant et heure de fin",
             "endTime": "Reste {{remaining}}  ·  Fin à {{end}}",
@@ -371,6 +379,18 @@
                 "thick": "Épaisse",
                 "thicker": "Très épaisse"
             }
+        },
+        "playback": {
+            "title": "Lecture",
+            "restart": "Reprendre depuis le début",
+            "loop": "Répéter cette vidéo",
+            "loopOn": "Activée pour cette vidéo",
+            "noAutoplay": "Ne pas enchaîner la vidéo suivante",
+            "seek": "Saut avec gauche et droite",
+            "seekDefault": "D'origine",
+            "seconds": "{{count}} secondes",
+            "seekHint": "Quand les commandes sont cachées",
+            "originalAudio": "Toujours la piste audio d'origine"
         },
         "zoom": {
             "title": "Zoom",

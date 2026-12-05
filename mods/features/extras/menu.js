@@ -9,7 +9,9 @@ import { SLEEP_CHOICES, sleepChoiceLabel, sleepSelection, describeSleepTimer, se
 import { ZOOM_CHOICES, zoomChoiceLabel, zoomSelection, setZoom } from './videoZoom.js';
 import { setChannelSpeed, forgetChannelSpeed, applyPreferredSpeed } from './channelSpeed.js';
 import { blockChannel, unblockChannel, addBlockedWord, removeBlockedWord } from './blocklist.js';
-import { BAR_COLORS, BAR_SIZES, barColorLabel, barSizeLabel } from './playerBar.js';
+import { BAR_COLORS, BAR_SIZES, SHADE_CHOICES, barColorLabel, barSizeLabel, shadeLabel } from './playerBar.js';
+import { SEEK_CHOICES, seekLabel, isLooping, toggleLoop, restartVideo } from './playback.js';
+import { applyOriginalAudio } from './originalAudio.js';
 import { backupParts, fetchBackup, applyBackup, BACKUP_REPOSITORY, BACKUP_BRANCH, BACKUP_FILE } from './backup.js';
 
 const DEFAULT_SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -39,6 +41,7 @@ function mainMenu(update, selected) {
         open(t('extras.sleep.title'), 'TTX_SLEEP_MENU', describeSleepTimer(), 'TIMER'),
         open(t('extras.zoom.title'), 'TTX_ZOOM_MENU', zoomChoiceLabel(zoomSelection()), 'TV'),
         open(t('extras.bar.title'), 'TTX_BAR_MENU', undefined, 'TV'),
+        open(t('extras.playback.title'), 'TTX_PLAYBACK_MENU', undefined, 'SKIP_NEXT'),
         button(t('extras.speed.perChannel'), 'TTX_TOGGLE_CHANNEL_SPEED', undefined, {
             icon: 'SLOW_MOTION_VIDEO',
             state: configRead('rememberSpeedPerChannel') ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK'
@@ -57,6 +60,22 @@ function choiceMenu(title, subtitle, choices, selected, label, action, id, icon 
     ), id, false, Math.max(0, choices.indexOf(selected)));
 }
 
+function checkbox(title, key, action, subtitle) {
+    return button(title, action, undefined, { subtitle, icon: 'SETTINGS', state: configRead(key) ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK' });
+}
+
+function playbackMenu(update, selected) {
+    show(t('extras.playback.title'), '', [
+        button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
+        button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'REPLAY', state: isLooping() ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK' }),
+        checkbox(t('extras.playback.noAutoplay'), 'disableAutoplay', 'TTX_TOGGLE_AUTOPLAY'),
+        button(t('extras.playback.seek'), 'TTX_SEEK_MENU', undefined, { subtitle: seekLabel(configRead('seekStep')), icon: 'SKIP_NEXT', state: 'CHEVRON_RIGHT' }),
+        checkbox(t('extras.playback.originalAudio'), 'preferOriginalAudio', 'TTX_TOGGLE_ORIGINAL_AUDIO')
+    ], 'ttx-playback', update, selected);
+}
+
+const toggle = (key) => configWrite(key, !configRead(key));
+
 function barMenu(update, selected) {
     show(t('extras.bar.title'), '', [
         button(t('extras.bar.showEndTime'), 'TTX_TOGGLE_END_TIME', undefined, {
@@ -64,7 +83,9 @@ function barMenu(update, selected) {
             state: configRead('showEndTime') ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK'
         }),
         button(t('extras.bar.color'), 'TTX_BAR_COLOR_MENU', undefined, { subtitle: barColorLabel(configRead('progressBarColor')), icon: 'TV', state: 'CHEVRON_RIGHT' }),
-        button(t('extras.bar.size'), 'TTX_BAR_SIZE_MENU', undefined, { subtitle: barSizeLabel(configRead('progressBarSize')), icon: 'TV', state: 'CHEVRON_RIGHT' })
+        button(t('extras.bar.size'), 'TTX_BAR_SIZE_MENU', undefined, { subtitle: barSizeLabel(configRead('progressBarSize')), icon: 'TV', state: 'CHEVRON_RIGHT' }),
+        button(t('extras.bar.shade'), 'TTX_SHADE_MENU', undefined, { subtitle: shadeLabel(configRead('controlsShade')), icon: 'TV', state: 'CHEVRON_RIGHT' }),
+        checkbox(t('extras.bar.restartButton'), 'showRestartButton', 'TTX_TOGGLE_RESTART_BUTTON', t('extras.appliesNextLoad'))
     ], 'ttx-bar', update, selected);
 }
 
@@ -139,6 +160,16 @@ const actions = {
     TTX_ZOOM_MENU: () => choiceMenu(t('extras.zoom.title'), t('extras.zoom.hint'), ZOOM_CHOICES, zoomSelection(), zoomChoiceLabel, 'TTX_SET_ZOOM', 'ttx-zoom'),
     TTX_SET_ZOOM: (choice) => setZoom(choice),
     TTX_BAR_MENU: () => barMenu(false),
+    TTX_SHADE_MENU: () => choiceMenu(t('extras.bar.shade'), '', SHADE_CHOICES, configRead('controlsShade'), shadeLabel, 'TTX_SET_SHADE', 'ttx-shade', 'TV'),
+    TTX_SET_SHADE: (shade) => { configWrite('controlsShade', shade); barMenu(true, 3); },
+    TTX_TOGGLE_RESTART_BUTTON: () => { toggle('showRestartButton'); barMenu(true, 4); },
+    TTX_PLAYBACK_MENU: () => playbackMenu(false),
+    TTX_RESTART: () => restartVideo(),
+    TTX_TOGGLE_LOOP: () => toggleLoop(),
+    TTX_TOGGLE_AUTOPLAY: () => { toggle('disableAutoplay'); playbackMenu(true, 2); },
+    TTX_SEEK_MENU: () => choiceMenu(t('extras.playback.seek'), t('extras.playback.seekHint'), SEEK_CHOICES, configRead('seekStep'), seekLabel, 'TTX_SET_SEEK', 'ttx-seek', 'SKIP_NEXT'),
+    TTX_SET_SEEK: (step) => { configWrite('seekStep', step === 'default' ? step : Number(step)); playbackMenu(true, 3); },
+    TTX_TOGGLE_ORIGINAL_AUDIO: () => { toggle('preferOriginalAudio'); applyOriginalAudio(); playbackMenu(true, 4); },
     TTX_TOGGLE_END_TIME: () => { configWrite('showEndTime', !configRead('showEndTime')); barMenu(true, 0); },
     TTX_BAR_COLOR_MENU: () => choiceMenu(t('extras.bar.color'), '', BAR_COLORS, configRead('progressBarColor'), barColorLabel, 'TTX_SET_BAR_COLOR', 'ttx-bar-color', 'TV'),
     TTX_SET_BAR_COLOR: (color) => { configWrite('progressBarColor', color); barMenu(true, 1); },
@@ -147,7 +178,7 @@ const actions = {
     TTX_TOGGLE_CHANNEL_SPEED: () => {
         configWrite('rememberSpeedPerChannel', !configRead('rememberSpeedPerChannel'));
         applyPreferredSpeed();
-        mainMenu(true, 3);
+        mainMenu(true, 4);
     },
     TTX_SET_CHANNEL_SPEED: (speed) => setChannelSpeed(Number(speed)),
     TTX_SPEEDS_MENU: () => speedsMenu(false),
@@ -181,6 +212,8 @@ export function extrasAction(action, parameters) {
 
 export function playerMenuButtons() {
     return [
+        button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
+        button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'REPLAY', state: isLooping() ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK' }),
         button(t('extras.sleep.title'), 'TTX_SLEEP_MENU', undefined, { icon: 'TIMER' }),
         button(t('extras.zoom.title'), 'TTX_ZOOM_MENU', undefined, { icon: 'TV' })
     ];

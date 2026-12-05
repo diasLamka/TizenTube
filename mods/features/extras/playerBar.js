@@ -12,6 +12,11 @@ const COLOR_NAMES = {
 };
 const SIZE_NAMES = { 0.5: 'thin', 1: 'normal', 2: 'thick', 3: 'thicker' };
 
+export const SHADE_CHOICES = ['default', 'light', 'none'];
+export const shadeLabel = (shade) => t(`extras.bar.shades.${SHADE_CHOICES.indexOf(shade) === -1 ? 'default' : shade}`);
+
+const SHADES = { light: 'linear-gradient(rgba(0,0,0,0) 45%, rgba(0,0,0,0.6) 95%)', none: 'none' };
+
 export const barColorLabel = (color) => t(`extras.bar.colors.${COLOR_NAMES[color] || 'default'}`);
 export const barSizeLabel = (size) => t(`extras.bar.sizes.${SIZE_NAMES[size] || 'normal'}`);
 
@@ -26,6 +31,8 @@ function barStyle() {
     if (size !== 1 && BAR_SIZES.indexOf(size) !== -1) {
         css += `ytlr-progress-bar [idomkey="slider"], .ttx-segments { transform: scaleY(${size}) !important; }`;
     }
+    const shade = SHADES[configRead('controlsShade')];
+    if (shade) css += `ytlr-watch-default [idomkey="shadow"] { background: ${shade} !important; }`;
     return css;
 }
 
@@ -72,13 +79,36 @@ function visibleTimeLabel() {
 
 let info = null;
 
+// Durée restante occupée par les passages que SponsorBlock sautera tout seul.
+export function skippedAhead(handler, videoId, from, duration) {
+    if (!handler || handler.videoID !== videoId || !handler.segments) return 0;
+    const spans = handler.segments
+        .filter((s) => s.category !== 'poi_highlight'
+            && handler.skippableCategories.indexOf(s.category) !== -1
+            && handler.manualSkippableCategories.indexOf(s.category) === -1)
+        .map((s) => [Math.max(from, s.segment[0]), Math.min(duration, s.segment[1])])
+        .filter((span) => span[1] > span[0])
+        .sort((a, b) => a[0] - b[0]);
+    let total = 0;
+    let reached = from;
+    for (const span of spans) {
+        total += Math.max(0, span[1] - Math.max(reached, span[0]));
+        reached = Math.max(reached, span[1]);
+    }
+    return total;
+}
+
 function endTimeText() {
     if (!configRead('showEndTime') || !onWatchPage()) return null;
     const video = document.querySelector('video');
-    if (!video || !isFinite(video.duration) || !video.duration || currentVideo().isLive) return null;
+    const current = currentVideo();
+    if (!video || !isFinite(video.duration) || !video.duration || current.isLive) return null;
+    const rate = video.playbackRate || 1;
+    const skipped = skippedAhead(window.sponsorblock, current.id, video.currentTime, video.duration);
     // Temps réel restant : à 1,5x, la vidéo finit plus tôt.
-    const remaining = Math.max(0, video.duration - video.currentTime) / (video.playbackRate || 1);
-    return t('extras.bar.endTime', { remaining: formatDuration(remaining), end: formatTime(new Date(Date.now() + remaining * 1000)) });
+    const remaining = Math.max(0, video.duration - video.currentTime - skipped) / rate;
+    const text = t('extras.bar.endTime', { remaining: formatDuration(remaining), end: formatTime(new Date(Date.now() + remaining * 1000)) });
+    return skipped >= 1 ? text + t('extras.bar.skipped', { time: formatDuration(skipped / rate) }) : text;
 }
 
 function updateEndTime() {
@@ -100,7 +130,7 @@ function updateEndTime() {
 }
 
 configChangeEmitter.addEventListener('configChange', (event) => {
-    if (event.detail.key === 'progressBarColor' || event.detail.key === 'progressBarSize') applyStyle();
+    if (['progressBarColor', 'progressBarSize', 'controlsShade'].indexOf(event.detail.key) !== -1) applyStyle();
     if (event.detail.key === 'showEndTime') updateEndTime();
 });
 

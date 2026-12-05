@@ -79,6 +79,11 @@ export const defaultConfig = {
   showEndTime: true,
   progressBarColor: 'default',
   progressBarSize: 1,
+  controlsShade: 'light',
+  seekStep: 'default',
+  disableAutoplay: false,
+  preferOriginalAudio: true,
+  showRestartButton: true,
 };
 
 let localConfig;

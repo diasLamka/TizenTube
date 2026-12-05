@@ -98,6 +98,7 @@ function validValue(key, value) {
         if (key === 'channelSpeeds') return Object.keys(value).every((id) => isPlainObject(value[id]) && value[id].speed > 0 && value[id].speed <= 5);
         return true;
     }
+    if (key === 'seekStep') return value === 'default' || (value > 0 && value <= 600);
     return typeof value === typeof model;
 }
 
