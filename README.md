@@ -1,4 +1,11 @@
 # ▶️ TizenTube
+
+> **Version modifiée** (décembre 2026) de [reisxd/TizenTube](https://github.com/reisxd/TizenTube), sous la même licence GPL-3.0.
+>
+> Ajouts, dans « Mes ajouts » en tête des réglages : minuterie de veille, vitesse mémorisée par chaîne, zoom contre les bandes noires, blocage de chaînes et de mots, sauvegarde et restauration des réglages, traduction française complétée. La mise à jour intégrée est désactivée.
+>
+> La branche `live` contient le script construit, celui que l'application charge.
+
 <p align="center">
     <img width="600px" src=".github/assets/TizenTube Standalone Banner.png">
     <br>

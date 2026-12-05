@@ -1,5 +1,5 @@
 const CONFIG_KEY = 'ytaf-configuration';
-const defaultConfig = {
+export const defaultConfig = {
   enableAdBlock: true,
   enableSponsorBlock: true,
   enableSponsorBlockToasts: true,
@@ -59,7 +59,8 @@ const defaultConfig = {
   disabledSidebarContents: [],
   sidebarContentsOrder: [],
   disableChannelsOnSidebar: false,
-  enableUpdater: true,
+  // Désactivée : l'APK officielle n'a pas la même signature que celle-ci.
+  enableUpdater: false,
   autoFrameRate: false,
   autoFrameRatePauseVideoFor: 0,
   enableSigninReminder: false,
@@ -71,6 +72,10 @@ const defaultConfig = {
   disableEnlargingThumbnails: false,
   enableShrinkingThumbnails: false,
   hideRelatedVideosPlayer: false,
+  rememberSpeedPerChannel: true,
+  channelSpeeds: {},
+  blockedChannels: [],
+  blockedKeywords: [],
 };
 
 let localConfig;
@@ -79,13 +84,19 @@ try {
   localConfig = JSON.parse(window.localStorage[CONFIG_KEY]);
 } catch (err) {
   console.warn('Config read failed:', err);
-  localConfig = defaultConfig;
+  localConfig = {};
+}
+
+// Sans passer par JSON : JSON.parse est détourné et relit la configuration.
+function copyOf(value) {
+  if (Array.isArray(value)) return value.slice();
+  return value && typeof value === 'object' ? Object.assign({}, value) : value;
 }
 
 export function configRead(key) {
   if (localConfig[key] === undefined) {
     console.warn('Populating key', key, 'with default value', defaultConfig[key]);
-    localConfig[key] = defaultConfig[key];
+    localConfig[key] = copyOf(defaultConfig[key]);
   }
 
   return localConfig[key];

@@ -328,5 +328,66 @@
             "title": "Sidebar Contents Updated",
             "subtitle": "The sidebar contents have been updated."
         }
+    },
+    "extras": {
+        "title": "My additions",
+        "off": "Off",
+        "appliesNextLoad": "Applies the next time the page loads.",
+        "select": {
+            "forget": "Select to forget",
+            "unblock": "Select to unblock",
+            "remove": "Select to remove"
+        },
+        "sleep": {
+            "title": "Sleep timer",
+            "endOfVideo": "At the end of the video",
+            "minutes": "{{count}} minutes",
+            "remaining": "{{count}} min left",
+            "warning": "Playback pauses in one minute.",
+            "done": "Playback paused."
+        },
+        "zoom": {
+            "title": "Zoom",
+            "auto": "Automatic",
+            "hint": "For this video only"
+        },
+        "speed": {
+            "perChannel": "Remember speed per channel",
+            "saved": "Saved speeds",
+            "default": "Default speed: {{speed}}x",
+            "defaultTitle": "Default speed",
+            "forChannel": "Channel: {{name}}"
+        },
+        "channels": {
+            "title": "Blocked channels",
+            "block": "Block this channel",
+            "addByName": "Block a channel by name",
+            "hint": "Long press a video to block its channel.",
+            "blocked": "Channel blocked: {{name}}",
+            "paused": "This video has been paused."
+        },
+        "words": {
+            "title": "Blocked words",
+            "add": "Add a word"
+        },
+        "keyboard": {
+            "space": "Space",
+            "erase": "Erase",
+            "done": "OK",
+            "cancel": "Cancel"
+        },
+        "backup": {
+            "save": "Back up my settings",
+            "restore": "Restore from GitHub",
+            "hint": "Scan each part and paste it into {{file}} (branch {{branch}}, public file).",
+            "part": "Part {{current}} of {{total}}",
+            "next": "Next part",
+            "nothing": "All settings still have their default values.",
+            "skipped": "{{count}} entries too long were left out.",
+            "found": "{{count}} settings found",
+            "apply": "Apply and reload",
+            "missing": "No {{file}} on branch {{branch}}.",
+            "failed": "The backup could not be read."
+        }
     }
 }

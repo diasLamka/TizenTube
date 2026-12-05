@@ -8,6 +8,7 @@ import { t } from 'i18next';
 import { requestNextAndNavigateChannel, getFeedbackPanelTokens, sendFeedbackToken } from './utils/innerTubeCalls.js';
 import qrcode from 'qrcode-npm';
 import showGuideSettings from './ui/sidebarModification.js';
+import { extrasAction, playerMenuButtons } from './features/extras/menu.js';
 
 export default function resolveCommand(cmd, _) {
     // resolveCommand function is pretty OP, it can do from opening modals, changing client settings and way more.
@@ -132,6 +133,8 @@ export function patchResolveCommand() {
                             }
                         ])
                     );
+
+                    items.splice(3, 0, ...playerMenuButtons());
 
                     if (window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.HasSystemFeature &&
                         window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture')) {
@@ -323,6 +326,8 @@ function customAction(action, parameters) {
             }
             window.screenTurnedOffAt = Date.now();
             break;
+        default:
+            if (action.indexOf('TTX_') === 0) extrasAction(action, parameters);
     }
 }
 

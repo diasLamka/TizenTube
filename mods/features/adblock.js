@@ -5,6 +5,8 @@ import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, Ti
 import { findFeedbackToken } from '../utils/innerTubeCalls.js';
 import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
+import { filterBlocked, itemInfo } from './extras/blocklist.js';
+import { rememberChannel } from './extras/player.js';
 
 /**
  * This is a minimal reimplementation of the following uBlock Origin rule:
@@ -91,7 +93,9 @@ JSON.parse = function () {
       r?.contents?.tvBrowseRenderer?.content?.tvSurfaceContentRenderer?.content
         ?.gridRenderer?.items
     ) {
-      addLongPress(r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.gridRenderer.items);
+      const grid = r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.gridRenderer;
+      grid.items = filterBlocked(grid.items);
+      addLongPress(grid.items);
     }
 
     if (r.endscreen && configRead('enableHideEndScreenCards')) {
@@ -128,6 +132,7 @@ JSON.parse = function () {
     }
 
     if (r?.continuationContents?.horizontalListContinuation?.items) {
+      r.continuationContents.horizontalListContinuation.items = filterBlocked(r.continuationContents.horizontalListContinuation.items);
       deArrowify(r.continuationContents.horizontalListContinuation.items);
       hqify(r.continuationContents.horizontalListContinuation.items);
       addLongPress(r.continuationContents.horizontalListContinuation.items);
@@ -135,6 +140,7 @@ JSON.parse = function () {
     }
 
     if (r?.continuationContents?.gridContinuation?.items) {
+      r.continuationContents.gridContinuation.items = filterBlocked(r.continuationContents.gridContinuation.items);
       addLongPress(r.continuationContents.gridContinuation.items);
     }
 
@@ -161,11 +167,14 @@ JSON.parse = function () {
             section.tabs[index].tabRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents = clone;
           }
           if (content?.gridRenderer?.items) {
+            content.gridRenderer.items = filterBlocked(content.gridRenderer.items);
             addLongPress(content.gridRenderer.items);
           }
         }
       }
     }
+
+    if (r?.contents?.singleColumnWatchNextResults) rememberChannel(r);
 
     if (r?.contents?.singleColumnWatchNextResults?.pivot?.sectionListRenderer) {
       if (configRead('hideRelatedVideosPlayer')) {
@@ -179,7 +188,7 @@ JSON.parse = function () {
           );
       }
       processShelves(r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents, false);
-      if (window.queuedVideos.videos.length > 0) {
+      if (window.queuedVideos?.videos.length > 0) {
         const queuedVideosClone = window.queuedVideos.videos.slice();
         queuedVideosClone.unshift(TileRenderer(
           t('player.queue.clear'),
@@ -346,12 +355,20 @@ for (const key in window._yttv) {
 
 
 function processShelves(shelves, shouldAddPreviews = true) {
-  for (const shelve of shelves) {
+  // Sur une copie : des rangées sont retirées pendant le parcours.
+  for (const shelve of shelves.slice()) {
     if (shelve.shelfRenderer) {
       if (!shelve.shelfRenderer.tvhtml5Style) shelve.shelfRenderer.tvhtml5Style = { effects: {} };
       if (configRead('disableEnlargingThumbnails')) shelve.shelfRenderer.tvhtml5Style.effects.enlarge = false;
       if (configRead('enableShrinkingThumbnails')) shelve.shelfRenderer.tvhtml5Style.effects.shrink = true;
       if (!shelve.shelfRenderer.content?.horizontalListRenderer?.items) continue;
+      const list = shelve.shelfRenderer.content.horizontalListRenderer;
+      const total = list.items.length;
+      list.items = filterBlocked(list.items);
+      if (total && !list.items.length) {
+        shelves.splice(shelves.indexOf(shelve), 1);
+        continue;
+      }
       deArrowify(shelve.shelfRenderer.content.horizontalListRenderer.items);
       hqify(shelve.shelfRenderer.content.horizontalListRenderer.items);
       addLongPress(shelve.shelfRenderer.content.horizontalListRenderer.items);
@@ -486,6 +503,7 @@ function addLongPress(items) {
       const menuItems = item.tileRenderer ? item.tileRenderer.onLongPressCommand.showMenuCommand.menu.menuRenderer.items
         : item.lockupViewModel.rendererContext.commandContext.onLongPress.innertubeCommand.showMenuCommand.menu.menuRenderer.items;
       menuItems.push(button);
+      addBlockMenuItem(item, menuItems);
       restoreFeedbackMenuItems(item, menuItems);
       continue;
     }
@@ -509,12 +527,27 @@ function addLongPress(items) {
       watchEndpointData: copiedItem?.tileRenderer?.onSelectCommand?.watchEndpoint || copiedItem?.lockupViewModel?.rendererContext?.commandContext?.onTap?.innertubeCommand?.watchEndpoint,
       item: copiedItem
     });
+    addBlockMenuItem(item, data.showMenuCommand.menu.menuRenderer.items);
     restoreFeedbackMenuItems(item, data.showMenuCommand.menu.menuRenderer.items);
     item.tileRenderer ? item.tileRenderer.onLongPressCommand = data
     : item.lockupViewModel.rendererContext.commandContext.onLongPress = {
       innertubeCommand: data
     };
   }
+}
+
+function addBlockMenuItem(item, menuItems) {
+  const channel = itemInfo(item)?.channel;
+  if (!channel) return;
+  menuItems.push(MenuServiceItemRenderer(t('extras.channels.block'), {
+    clickTrackingParams: null,
+    playlistEditEndpoint: {
+      customAction: {
+        action: 'TTX_BLOCK_CHANNEL',
+        parameters: channel
+      }
+    }
+  }));
 }
 
 // YouTube moved the "Not interested" and "Don't recommend channel" items out of the

@@ -9,6 +9,12 @@ const qrcodes = {};
 export default function modernUI(update, parameters) {
     const settings = [
         {
+            name: t('extras.title'),
+            icon: 'SETTINGS',
+            value: null,
+            action: { customAction: { action: 'TTX_MENU' } }
+        },
+        {
             name: t('settings.supportTT.title'),
             icon: 'MONEY_HEART',
             value: null,
@@ -765,36 +771,7 @@ export default function modernUI(update, parameters) {
                     icon: null,
                 }
             ]
-        },
-        window.h5vcc && window.h5vcc.tizentube ?
-            {
-                name: t('settings.options.updater.title'),
-                icon: 'SYSTEM_UPDATE',
-                value: null,
-                menuHeader: {
-                    title: t('settings.options.updater.title'),
-                    subtitle: t('settings.options.updater.menuSubtitle')
-                },
-                subtitle:  t('settings.options.updater.versionSubtitle', { version: window.h5vcc.tizentube.GetVersion() }),
-                options: [
-                    buttonItem(
-                        { title: t('settings.options.updater.options.checkForUpdates') },
-                        { icon: 'SYSTEM_UPDATE' },
-                        [
-                            {
-                                customAction: {
-                                    action: 'CHECK_FOR_UPDATES',
-                                }
-                            }
-                        ]
-                    ),
-                    {
-                        name: t('settings.options.updater.options.checkForUpdatesOnStartup'),
-                        icon: 'SYSTEM_UPDATE',
-                        value: 'enableUpdater'
-                    }
-                ]
-            } : null
+        }
     ];
 
     const buttons = [];

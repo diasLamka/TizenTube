@@ -10,7 +10,10 @@ configChangeEmitter.addEventListener('configChange', (event) => {
 let interval;
 
 function disableWhosWatching(value) {
-    const LeanbackRecurringActions = JSON.parse(localStorage['yt.leanback.default::recurring_actions']);
+    const stored = localStorage['yt.leanback.default::recurring_actions'];
+    // Absent au tout premier lancement : sans ce garde-fou, le reste du script ne démarre pas.
+    if (!stored) return;
+    const LeanbackRecurringActions = JSON.parse(stored);
     const shouldPermanentlyEnable = configRead('permanentlyEnableWhoIsWatchingMenu');
     const date = new Date();
     if (!value) {

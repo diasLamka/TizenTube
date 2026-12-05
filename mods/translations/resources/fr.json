@@ -72,7 +72,7 @@
                 "options": {
                     "showLocalSubtitle": "Afficher les sous-titres locaux",
                     "showHiddenSubtitles": "Afficher les sous-titres masqués",
-                    "persistCaptionStyle": "Remember Caption Style"
+                    "persistCaptionStyle": "Mémoriser le style des sous-titres"
                 }
             },
             "videoPlayer": {
@@ -331,5 +331,66 @@
     },
     "common": {
         "back": "Retour"
+    },
+    "extras": {
+        "title": "Mes ajouts",
+        "off": "Désactivé",
+        "appliesNextLoad": "Pris en compte au prochain chargement de la page.",
+        "select": {
+            "forget": "Sélectionner pour oublier",
+            "unblock": "Sélectionner pour débloquer",
+            "remove": "Sélectionner pour retirer"
+        },
+        "sleep": {
+            "title": "Minuterie de veille",
+            "endOfVideo": "À la fin de la vidéo",
+            "minutes": "{{count}} minutes",
+            "remaining": "Encore {{count}} min",
+            "warning": "La lecture s'arrête dans une minute.",
+            "done": "Lecture mise en pause."
+        },
+        "zoom": {
+            "title": "Zoom",
+            "auto": "Automatique",
+            "hint": "Pour cette vidéo seulement"
+        },
+        "speed": {
+            "perChannel": "Mémoriser la vitesse par chaîne",
+            "saved": "Vitesses enregistrées",
+            "default": "Vitesse par défaut : {{speed}}x",
+            "defaultTitle": "Vitesse par défaut",
+            "forChannel": "Chaîne : {{name}}"
+        },
+        "channels": {
+            "title": "Chaînes bloquées",
+            "block": "Bloquer cette chaîne",
+            "addByName": "Bloquer une chaîne par son nom",
+            "hint": "Un appui long sur une vidéo permet de bloquer sa chaîne.",
+            "blocked": "Chaîne bloquée : {{name}}",
+            "paused": "Cette vidéo a été mise en pause."
+        },
+        "words": {
+            "title": "Mots bloqués",
+            "add": "Ajouter un mot"
+        },
+        "keyboard": {
+            "space": "Espace",
+            "erase": "Effacer",
+            "done": "Valider",
+            "cancel": "Annuler"
+        },
+        "backup": {
+            "save": "Sauvegarder mes réglages",
+            "restore": "Restaurer depuis GitHub",
+            "hint": "Scannez chaque partie et collez-la à la suite dans {{file}} (branche {{branch}}, fichier public).",
+            "part": "Partie {{current}} sur {{total}}",
+            "next": "Partie suivante",
+            "nothing": "Tous les réglages ont encore leur valeur d'origine.",
+            "skipped": "{{count}} éléments trop longs ont été laissés de côté.",
+            "found": "{{count}} réglages trouvés",
+            "apply": "Appliquer et recharger",
+            "missing": "Aucun fichier {{file}} sur la branche {{branch}}.",
+            "failed": "La sauvegarde n'a pas pu être lue."
+        }
     }
 }
