@@ -186,7 +186,7 @@ class SponsorBlockHandler {
 
     this.segmentsoverlay = document.createElement('div');
 
-    this.segmentsoverlay.classList.add('ytLrProgressBarSlider', 'ytLrProgressBarSliderRectangularProgressBar');
+    this.segmentsoverlay.classList.add('ytLrProgressBarSlider', 'ytLrProgressBarSliderRectangularProgressBar', 'ttx-segments');
     this.segmentsoverlay.style.setProperty('z-index', '10', 'important');
     this.segmentsoverlay.style.setProperty('background-color', 'rgba(0, 0, 0, 0)', 'important');
     this.segmentsoverlay.style.setProperty('width', '72rem', 'important');
@@ -196,8 +196,8 @@ class SponsorBlockHandler {
       for (let i = 0; i < slider.classList.length; i++) {
         this.segmentsoverlay.classList.add(slider.classList[i]);
       }
-      this.segmentsoverlay.style.setProperty('height', `${sliderRect.height}px`, 'important');
-      this.segmentsoverlay.style.setProperty('bottom', `${sliderRect.bottom - sliderRect.top}px`, 'important');      
+      this.segmentsoverlay.style.setProperty('height', `${slider.offsetHeight || sliderRect.height}px`, 'important');
+      this.segmentsoverlay.style.setProperty('bottom', `${slider.offsetHeight || sliderRect.height}px`, 'important');      
     }
     this.segments.forEach((segment) => {
       const [start, end] = segment.segment;

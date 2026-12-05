@@ -9,6 +9,7 @@ import { SLEEP_CHOICES, sleepChoiceLabel, sleepSelection, describeSleepTimer, se
 import { ZOOM_CHOICES, zoomChoiceLabel, zoomSelection, setZoom } from './videoZoom.js';
 import { setChannelSpeed, forgetChannelSpeed, applyPreferredSpeed } from './channelSpeed.js';
 import { blockChannel, unblockChannel, addBlockedWord, removeBlockedWord } from './blocklist.js';
+import { BAR_COLORS, BAR_SIZES, barColorLabel, barSizeLabel } from './playerBar.js';
 import { backupParts, fetchBackup, applyBackup, BACKUP_REPOSITORY, BACKUP_BRANCH, BACKUP_FILE } from './backup.js';
 
 const DEFAULT_SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -37,6 +38,7 @@ function mainMenu(update, selected) {
     show(t('extras.title'), '', [
         open(t('extras.sleep.title'), 'TTX_SLEEP_MENU', describeSleepTimer(), 'TIMER'),
         open(t('extras.zoom.title'), 'TTX_ZOOM_MENU', zoomChoiceLabel(zoomSelection()), 'TV'),
+        open(t('extras.bar.title'), 'TTX_BAR_MENU', undefined, 'TV'),
         button(t('extras.speed.perChannel'), 'TTX_TOGGLE_CHANNEL_SPEED', undefined, {
             icon: 'SLOW_MOTION_VIDEO',
             state: configRead('rememberSpeedPerChannel') ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK'
@@ -49,10 +51,21 @@ function mainMenu(update, selected) {
     ], 'ttx-main', update, selected);
 }
 
-function choiceMenu(title, subtitle, choices, selected, label, action, id) {
+function choiceMenu(title, subtitle, choices, selected, label, action, id, icon = 'TIMER') {
     show(title, subtitle, choices.map((choice) =>
-        button(label(choice), action, choice, { close: true, icon: 'TIMER', state: radio(choice === selected) })
+        button(label(choice), action, choice, { close: true, icon, state: radio(choice === selected) })
     ), id, false, Math.max(0, choices.indexOf(selected)));
+}
+
+function barMenu(update, selected) {
+    show(t('extras.bar.title'), '', [
+        button(t('extras.bar.showEndTime'), 'TTX_TOGGLE_END_TIME', undefined, {
+            icon: 'TIMER',
+            state: configRead('showEndTime') ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK'
+        }),
+        button(t('extras.bar.color'), 'TTX_BAR_COLOR_MENU', undefined, { subtitle: barColorLabel(configRead('progressBarColor')), icon: 'TV', state: 'CHEVRON_RIGHT' }),
+        button(t('extras.bar.size'), 'TTX_BAR_SIZE_MENU', undefined, { subtitle: barSizeLabel(configRead('progressBarSize')), icon: 'TV', state: 'CHEVRON_RIGHT' })
+    ], 'ttx-bar', update, selected);
 }
 
 function speedsMenu(update) {
@@ -125,10 +138,16 @@ const actions = {
     TTX_SET_SLEEP: (choice) => setSleepTimer(choice),
     TTX_ZOOM_MENU: () => choiceMenu(t('extras.zoom.title'), t('extras.zoom.hint'), ZOOM_CHOICES, zoomSelection(), zoomChoiceLabel, 'TTX_SET_ZOOM', 'ttx-zoom'),
     TTX_SET_ZOOM: (choice) => setZoom(choice),
+    TTX_BAR_MENU: () => barMenu(false),
+    TTX_TOGGLE_END_TIME: () => { configWrite('showEndTime', !configRead('showEndTime')); barMenu(true, 0); },
+    TTX_BAR_COLOR_MENU: () => choiceMenu(t('extras.bar.color'), '', BAR_COLORS, configRead('progressBarColor'), barColorLabel, 'TTX_SET_BAR_COLOR', 'ttx-bar-color', 'TV'),
+    TTX_SET_BAR_COLOR: (color) => { configWrite('progressBarColor', color); barMenu(true, 1); },
+    TTX_BAR_SIZE_MENU: () => choiceMenu(t('extras.bar.size'), '', BAR_SIZES, configRead('progressBarSize'), barSizeLabel, 'TTX_SET_BAR_SIZE', 'ttx-bar-size', 'TV'),
+    TTX_SET_BAR_SIZE: (size) => { configWrite('progressBarSize', Number(size)); barMenu(true, 2); },
     TTX_TOGGLE_CHANNEL_SPEED: () => {
         configWrite('rememberSpeedPerChannel', !configRead('rememberSpeedPerChannel'));
         applyPreferredSpeed();
-        mainMenu(true, 2);
+        mainMenu(true, 3);
     },
     TTX_SET_CHANNEL_SPEED: (speed) => setChannelSpeed(Number(speed)),
     TTX_SPEEDS_MENU: () => speedsMenu(false),

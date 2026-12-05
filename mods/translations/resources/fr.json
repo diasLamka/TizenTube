@@ -349,6 +349,29 @@
             "warning": "La lecture s'arrête dans une minute.",
             "done": "Lecture mise en pause."
         },
+        "bar": {
+            "title": "Barre de lecture",
+            "showEndTime": "Temps restant et heure de fin",
+            "endTime": "Reste {{remaining}}  ·  Fin à {{end}}",
+            "color": "Couleur",
+            "size": "Épaisseur",
+            "colors": {
+                "default": "D'origine",
+                "red": "Rouge",
+                "orange": "Orange",
+                "yellow": "Jaune",
+                "green": "Vert",
+                "blue": "Bleu",
+                "purple": "Violet",
+                "pink": "Rose"
+            },
+            "sizes": {
+                "thin": "Fine",
+                "normal": "Normale",
+                "thick": "Épaisse",
+                "thicker": "Très épaisse"
+            }
+        },
         "zoom": {
             "title": "Zoom",
             "auto": "Automatique",

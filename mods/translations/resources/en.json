@@ -346,6 +346,29 @@
             "warning": "Playback pauses in one minute.",
             "done": "Playback paused."
         },
+        "bar": {
+            "title": "Progress bar",
+            "showEndTime": "Remaining time and end time",
+            "endTime": "{{remaining}} left  ·  Ends at {{end}}",
+            "color": "Colour",
+            "size": "Thickness",
+            "colors": {
+                "default": "Original",
+                "red": "Red",
+                "orange": "Orange",
+                "yellow": "Yellow",
+                "green": "Green",
+                "blue": "Blue",
+                "purple": "Purple",
+                "pink": "Pink"
+            },
+            "sizes": {
+                "thin": "Thin",
+                "normal": "Normal",
+                "thick": "Thick",
+                "thicker": "Extra thick"
+            }
+        },
         "zoom": {
             "title": "Zoom",
             "auto": "Automatic",

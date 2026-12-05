@@ -76,6 +76,9 @@ export const defaultConfig = {
   channelSpeeds: {},
   blockedChannels: [],
   blockedKeywords: [],
+  showEndTime: true,
+  progressBarColor: 'default',
+  progressBarSize: 1,
 };
 
 let localConfig;
