@@ -539,6 +539,15 @@ function addLongPress(items) {
 function addBlockMenuItem(item, menuItems) {
   const channel = itemInfo(item)?.channel;
   if (!channel) return;
+  menuItems.push(MenuServiceItemRenderer(t('extras.groups.addChannel'), {
+    clickTrackingParams: null,
+    playlistEditEndpoint: {
+      customAction: {
+        action: 'TTX_GROUP_PICK',
+        parameters: channel
+      }
+    }
+  }));
   menuItems.push(MenuServiceItemRenderer(t('extras.channels.block'), {
     clickTrackingParams: null,
     playlistEditEndpoint: {

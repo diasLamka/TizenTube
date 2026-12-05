@@ -375,7 +375,8 @@
                 "normal": "Normal",
                 "thick": "Thick",
                 "thicker": "Extra thick"
-            }
+            },
+            "bookmarkButton": "“Bookmark” button"
         },
         "playback": {
             "title": "Playback",
@@ -431,6 +432,122 @@
             "apply": "Apply and reload",
             "missing": "No {{file}} on branch {{branch}}.",
             "failed": "The backup could not be read."
+        },
+        "on": "On",
+        "needVideo": "Play a video first.",
+        "jumps": {
+            "undo": "Undo last jump",
+            "nothing": "No jump to undo.",
+            "back": "Back to {{time}}",
+            "rewind": "Rewind after a long pause",
+            "rewindHint": "After a pause of one minute or more"
+        },
+        "bookmarks": {
+            "title": "Bookmarks",
+            "add": "Bookmark this moment",
+            "added": "Added at {{time}}",
+            "goTo": "Go to {{time}}",
+            "remove": "Remove a bookmark"
+        },
+        "unfinished": {
+            "title": "To finish",
+            "empty": "No unfinished video.",
+            "left": "{{channel}} · {{time}} left",
+            "remove": "Remove from the list"
+        },
+        "time": {
+            "title": "How much time do you have?",
+            "hint": "Until the app is closed",
+            "all": "All videos",
+            "upTo": "{{count}} minutes or less"
+        },
+        "groups": {
+            "title": "Channel groups",
+            "hint": "A long press on a video adds its channel to a group.",
+            "count": "{{count}} channels",
+            "create": "New group",
+            "showAll": "Show everything",
+            "show": "Show only this group",
+            "addCurrent": "Add {{name}}",
+            "addChannel": "Add to a group",
+            "added": "{{name}} added",
+            "delete": "Delete this group"
+        },
+        "profile": {
+            "title": "This channel’s settings",
+            "speed": "Speed",
+            "default": "Default",
+            "saved": "Adjusted channels",
+            "empty": "No adjusted channel.",
+            "volumeHint": "Can only lower the volume: turn the TV up and turn loud channels down.",
+            "fields": {
+                "volume": "Volume",
+                "quality": "Quality",
+                "captions": "Subtitles",
+                "zoom": "Zoom"
+            },
+            "captionsChoice": {
+                "on": "On",
+                "off": "Off"
+            }
+        },
+        "night": {
+            "title": "Night mode",
+            "enable": "Night mode",
+            "enableHint": "YouTube stable volume and voice boost",
+            "boost": "Stronger processing (experimental)",
+            "boostHint": "Turns itself off if the device does not allow it. If sound disappears, untick and reopen the app.",
+            "unsupported": "Stronger processing is not available on this device. Reopen the app if sound is missing."
+        },
+        "picker": {
+            "custom": "Custom colour",
+            "typeCode": "Type a hex code",
+            "invalid": "Six characters from 0-9 and a-f, for example ff9100.",
+            "hint": "Up and down: choose a line. Left and right: adjust. OK: confirm. Back: cancel.",
+            "sliders": {
+                "0": "Hue",
+                "1": "Saturation",
+                "2": "Brightness"
+            }
+        },
+        "keys": {
+            "title": "Remote keys",
+            "hint": "Arrows act only when the video is alone on screen.",
+            "assign": "Assign a key",
+            "press": "Press the key to assign (Back to cancel)",
+            "reserved": "OK and Back cannot be assigned.",
+            "none": "Nothing",
+            "digit": "Digit {{digit}}",
+            "other": "Key {{code}}",
+            "names": {
+                "left": "Left",
+                "up": "Up",
+                "right": "Right",
+                "down": "Down",
+                "playPause": "Play/Pause",
+                "rewind": "Rewind",
+                "forward": "Fast forward",
+                "red": "Red",
+                "green": "Green",
+                "yellow": "Yellow",
+                "blue": "Blue"
+            },
+            "actions": {
+                "TTX_ADD_BOOKMARK": "Bookmark this moment",
+                "TTX_BOOKMARKS_MENU": "Bookmarks",
+                "TTX_UNDO_JUMP": "Undo last jump",
+                "TTX_RESTART": "Restart video",
+                "TTX_TOGGLE_LOOP": "Repeat this video",
+                "TTX_UNFINISHED_MENU": "To finish",
+                "TTX_SLEEP_MENU": "Sleep timer",
+                "TTX_ZOOM_MENU": "Zoom",
+                "TT_SPEED_SETTINGS_SHOW": "Playback speed",
+                "TTX_PROFILE_MENU": "This channel’s settings",
+                "TTX_TOGGLE_NIGHT": "Night mode",
+                "SCREEN_OFF": "Screen off",
+                "SHARE": "Share (QR code)",
+                "TTX_MENU": "My additions"
+            }
         }
     }
 }

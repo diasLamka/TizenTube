@@ -2,7 +2,7 @@
 import { t } from 'i18next';
 import { configRead } from '../../config.js';
 import { showToast } from '../../ui/ytUI.js';
-import { currentVideo, getPlayer, onWatchPage } from './player.js';
+import { currentVideo, getPlayer, onWatchPage, seekTo, videoAlone } from './player.js';
 
 export const SEEK_CHOICES = ['default', 5, 10, 30, 60];
 
@@ -19,15 +19,6 @@ export function isLooping() {
 export function toggleLoop() {
     loopedId = isLooping() ? null : currentVideo().id;
     showToast(t('extras.playback.loop'), t(loopedId ? 'extras.playback.loopOn' : 'extras.off'));
-}
-
-function seekTo(seconds) {
-    const player = getPlayer();
-    if (player && player.seekTo) player.seekTo(seconds, true);
-    else {
-        const video = document.querySelector('video');
-        if (video) video.currentTime = seconds;
-    }
 }
 
 export function restartVideo() {
@@ -80,13 +71,6 @@ function showJump(delta) {
     badgeTimer = setTimeout(() => { badge.style.display = 'none'; }, 900);
 }
 
-// Seulement quand la vidéo est seule à l'écran : avec les commandes ou un menu, les flèches y naviguent.
-function videoAlone() {
-    if (!onWatchPage() || document.querySelector('.ttx-keyboard')) return false;
-    const watch = document.querySelector('ytlr-watch-default');
-    return !!watch && watch.getAttribute('hybridnavfocusable') === 'true';
-}
-
 const captured = {};
 
 function onArrow(event) {
@@ -95,7 +79,7 @@ function onArrow(event) {
     if (event.type === 'keydown') {
         const step = configRead('seekStep');
         const video = document.querySelector('video');
-        captured[code] = step !== 'default' && videoAlone() && !!video && isFinite(video.duration);
+        captured[code] = step !== 'default' && !configRead('keyActions')[code] && videoAlone() && !!video && isFinite(video.duration);
         if (captured[code]) {
             const delta = code === 39 ? Number(step) : -Number(step);
             seekTo(Math.max(0, Math.min(video.duration - 1, video.currentTime + delta)));

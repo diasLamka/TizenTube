@@ -15,16 +15,16 @@ function element(style, text) {
     return node;
 }
 
-function build(title) {
+function build(title, characters) {
     const root = element('position:fixed;left:0;top:0;width:100%;height:100%;z-index:100000;background:rgba(0,0,0,0.94);color:#fff;font-family:Roboto,sans-serif;text-align:center;font-size:2.2vw;');
-    root.className = 'ttx-keyboard';
+    root.className = 'ttx-keyboard ttx-overlay';
     root.appendChild(element('margin-top:7%;font-size:2.8vw;', title));
     const field = element('margin:2% auto;width:60%;height:1.4em;padding:0.4em;border-bottom:3px solid #fff;white-space:pre;overflow:hidden;');
     root.appendChild(field);
     const grid = element('width:62%;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;');
     root.appendChild(grid);
 
-    const keys = CHARACTERS.split('').map((c) => ({ label: c, type: 'char', value: c }));
+    const keys = characters.split('').map((c) => ({ label: c, type: 'char', value: c }));
     keys.push(
         { label: t('extras.keyboard.space'), type: 'char', value: ' ', wide: true },
         { label: t('extras.keyboard.erase'), type: 'erase', wide: true },
@@ -36,7 +36,7 @@ function build(title) {
         key.node = element(`box-sizing:border-box;margin:0.3%;padding:0.5em 0;border-radius:8px;width:${width}%;`, key.label);
         grid.appendChild(key.node);
     });
-    return { root, field, keys };
+    return { root, field, keys, count: characters.length };
 }
 
 function highlight() {
@@ -48,7 +48,7 @@ function highlight() {
 }
 
 function move(code) {
-    const first = CHARACTERS.length; // première des grandes touches
+    const first = active.count; // première des grandes touches
     const wide = active.keys.length - first;
     const index = active.index;
     let next = index;
@@ -101,10 +101,10 @@ function onKey(event) {
 
 ['keydown', 'keypress', 'keyup'].forEach((type) => window.addEventListener(type, onKey, true));
 
-export function openKeyboard(title, onDone) {
+export function openKeyboard(title, onDone, characters = CHARACTERS) {
     if (active) return;
-    const view = build(title);
-    active = { root: view.root, field: view.field, keys: view.keys, index: 0, text: '', onDone, closing: false };
+    const view = build(title, characters);
+    active = { root: view.root, field: view.field, keys: view.keys, count: view.count, index: 0, text: '', onDone, closing: false };
     document.body.appendChild(view.root);
     highlight();
 }

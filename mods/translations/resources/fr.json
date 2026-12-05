@@ -378,7 +378,8 @@
                 "normal": "Normale",
                 "thick": "Épaisse",
                 "thicker": "Très épaisse"
-            }
+            },
+            "bookmarkButton": "Bouton « Marque-page »"
         },
         "playback": {
             "title": "Lecture",
@@ -434,6 +435,122 @@
             "apply": "Appliquer et recharger",
             "missing": "Aucun fichier {{file}} sur la branche {{branch}}.",
             "failed": "La sauvegarde n'a pas pu être lue."
+        },
+        "on": "Activé",
+        "needVideo": "Lancez d’abord une vidéo.",
+        "jumps": {
+            "undo": "Annuler le dernier saut",
+            "nothing": "Aucun saut à annuler.",
+            "back": "Retour à {{time}}",
+            "rewind": "Reculer après une longue pause",
+            "rewindHint": "Après une pause d’au moins une minute"
+        },
+        "bookmarks": {
+            "title": "Marque-pages",
+            "add": "Marquer ce moment",
+            "added": "Ajouté à {{time}}",
+            "goTo": "Aller à {{time}}",
+            "remove": "Supprimer un marque-page"
+        },
+        "unfinished": {
+            "title": "À finir",
+            "empty": "Aucune vidéo à finir.",
+            "left": "{{channel}} · reste {{time}}",
+            "remove": "Retirer de la liste"
+        },
+        "time": {
+            "title": "J’ai combien de temps ?",
+            "hint": "Jusqu’à la fermeture de l’application",
+            "all": "Toutes les vidéos",
+            "upTo": "{{count}} minutes au plus"
+        },
+        "groups": {
+            "title": "Groupes de chaînes",
+            "hint": "Un appui long sur une vidéo ajoute sa chaîne à un groupe.",
+            "count": "Chaînes : {{count}}",
+            "create": "Nouveau groupe",
+            "showAll": "Tout afficher",
+            "show": "N’afficher que ce groupe",
+            "addCurrent": "Ajouter {{name}}",
+            "addChannel": "Ajouter à un groupe",
+            "added": "{{name}} ajoutée",
+            "delete": "Supprimer ce groupe"
+        },
+        "profile": {
+            "title": "Réglages de cette chaîne",
+            "speed": "Vitesse",
+            "default": "Par défaut",
+            "saved": "Chaînes réglées",
+            "empty": "Aucune chaîne réglée.",
+            "volumeHint": "Ne peut que baisser : montez la TV et abaissez les chaînes trop fortes.",
+            "fields": {
+                "volume": "Volume",
+                "quality": "Qualité",
+                "captions": "Sous-titres",
+                "zoom": "Zoom"
+            },
+            "captionsChoice": {
+                "on": "Affichés",
+                "off": "Masqués"
+            }
+        },
+        "night": {
+            "title": "Mode nuit",
+            "enable": "Mode nuit",
+            "enableHint": "Volume stable et renfort des voix de YouTube",
+            "boost": "Traitement renforcé (expérimental)",
+            "boostHint": "Se coupe seul si l’appareil le refuse. Si le son disparaît, décochez puis rouvrez l’application.",
+            "unsupported": "Traitement renforcé indisponible sur cet appareil. Rouvrez l’application si le son manque."
+        },
+        "picker": {
+            "custom": "Couleur personnalisée",
+            "typeCode": "Saisir un code hexa",
+            "invalid": "Six caractères parmi 0-9 et a-f, par exemple ff9100.",
+            "hint": "Haut et bas : choisir la ligne. Gauche et droite : régler. OK : valider. Retour : annuler.",
+            "sliders": {
+                "0": "Teinte",
+                "1": "Saturation",
+                "2": "Luminosité"
+            }
+        },
+        "keys": {
+            "title": "Touches de la télécommande",
+            "hint": "Les flèches n’agissent que lorsque la vidéo est seule à l’écran.",
+            "assign": "Assigner une touche",
+            "press": "Appuyez sur la touche à assigner (Retour pour annuler)",
+            "reserved": "OK et Retour ne peuvent pas être assignées.",
+            "none": "Rien",
+            "digit": "Chiffre {{digit}}",
+            "other": "Touche {{code}}",
+            "names": {
+                "left": "Gauche",
+                "up": "Haut",
+                "right": "Droite",
+                "down": "Bas",
+                "playPause": "Lecture/Pause",
+                "rewind": "Retour rapide",
+                "forward": "Avance rapide",
+                "red": "Rouge",
+                "green": "Verte",
+                "yellow": "Jaune",
+                "blue": "Bleue"
+            },
+            "actions": {
+                "TTX_ADD_BOOKMARK": "Marquer ce moment",
+                "TTX_BOOKMARKS_MENU": "Marque-pages",
+                "TTX_UNDO_JUMP": "Annuler le dernier saut",
+                "TTX_RESTART": "Reprendre depuis le début",
+                "TTX_TOGGLE_LOOP": "Répéter cette vidéo",
+                "TTX_UNFINISHED_MENU": "À finir",
+                "TTX_SLEEP_MENU": "Minuterie de veille",
+                "TTX_ZOOM_MENU": "Zoom",
+                "TT_SPEED_SETTINGS_SHOW": "Vitesse de lecture",
+                "TTX_PROFILE_MENU": "Réglages de cette chaîne",
+                "TTX_TOGGLE_NIGHT": "Mode nuit",
+                "SCREEN_OFF": "Éteindre l’écran",
+                "SHARE": "Partager (QR code)",
+                "TTX_MENU": "Mes ajouts"
+            }
         }
     }
 }

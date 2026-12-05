@@ -3,6 +3,7 @@ import { t } from 'i18next';
 import { configRead, configWrite } from '../../config.js';
 import { showToast } from '../../ui/ytUI.js';
 import { currentVideo, getPlayer, onWatchPage } from './player.js';
+import { filterFeed } from './feedFilters.js';
 
 // Ponctuation, espaces typographiques et émojis séparent les mots.
 const SEPARATORS = /[\s!-\/:-@\[-`{-~ «»–—‘’“”… ☀-➿\ud800-\udfff️]+/g;
@@ -80,11 +81,18 @@ export function hasBlockedWord(title) {
     });
 }
 
-export function filterBlocked(items) {
+function withoutBlocked(items) {
     if (!configRead('blockedChannels').length && !configRead('blockedKeywords').length) return items;
     return items.filter((item) => {
         const info = itemInfo(item);
         return !info || !(isChannelBlocked(info.channel) || hasBlockedWord(info.title));
+    });
+}
+
+export function filterBlocked(items) {
+    return filterFeed(withoutBlocked(items), (item) => {
+        const info = itemInfo(item);
+        return info && info.channel;
     });
 }
 

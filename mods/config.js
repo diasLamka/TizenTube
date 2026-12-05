@@ -84,6 +84,15 @@ export const defaultConfig = {
   disableAutoplay: false,
   preferOriginalAudio: true,
   showRestartButton: true,
+  rewindAfterPause: 10,
+  bookmarks: {},
+  showBookmarkButton: true,
+  unfinished: {},
+  channelGroups: [],
+  channelProfiles: {},
+  nightMode: false,
+  nightModeBoost: false,
+  keyActions: {},
 };
 
 let localConfig;

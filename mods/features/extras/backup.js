@@ -7,7 +7,7 @@ export const BACKUP_FILE = 'settings.json';
 
 // La bibliothèque de QR codes s'arrête à la version 10, soit 271 octets.
 const PART_LIMIT = 260;
-const SKIPPED = ['captionRawKeyBackups', 'captionStyleSettings', 'dontCheckUpdateUntil', 'lastAnnouncementCheck', 'enableUpdater'];
+const SKIPPED = ['captionRawKeyBackups', 'captionStyleSettings', 'dontCheckUpdateUntil', 'lastAnnouncementCheck', 'enableUpdater', 'unfinished'];
 
 const isPlainObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 
@@ -38,7 +38,10 @@ function changedSettings() {
 export function backupParts() {
     const pieces = [];
     for (const [key, value] of changedSettings()) {
-        if (Array.isArray(value) && value.length) {
+        if (key === 'channelGroups' && value.length) {
+            value.forEach((group) => (group.channels.length ? group.channels : [null]).forEach(
+                (channel) => pieces.push({ [key]: [{ name: group.name, channels: channel ? [channel] : [] }] })));
+        } else if (Array.isArray(value) && value.length) {
             value.forEach((entry) => pieces.push({ [key]: [entry] }));
         } else if (isPlainObject(value) && Object.keys(value).length) {
             Object.keys(value).forEach((name) => pieces.push({ [key]: { [name]: value[name] } }));
@@ -90,11 +93,15 @@ function validValue(key, value) {
         if (!Array.isArray(value)) return false;
         if (key === 'blockedChannels') return value.every((c) => isPlainObject(c) && typeof c.name === 'string');
         if (key === 'blockedKeywords') return value.every((w) => typeof w === 'string');
+        if (key === 'channelGroups') return value.every((g) => isPlainObject(g) && typeof g.name === 'string' && Array.isArray(g.channels));
         return true;
     }
     if (model === null) return value === null || typeof value === 'string';
     if (isPlainObject(model)) {
         if (!isPlainObject(value)) return false;
+        if (key === 'bookmarks') return Object.keys(value).every((id) => isPlainObject(value[id]) && Array.isArray(value[id].times) && value[id].times.every((time) => time >= 0));
+        if (key === 'channelProfiles') return Object.keys(value).every((id) => isPlainObject(value[id]));
+        if (key === 'keyActions') return Object.keys(value).every((code) => typeof value[code] === 'string');
         if (key === 'channelSpeeds') return Object.keys(value).every((id) => isPlainObject(value[id]) && value[id].speed > 0 && value[id].speed <= 5);
         return true;
     }
@@ -102,12 +109,23 @@ function validValue(key, value) {
     return typeof value === typeof model;
 }
 
+// Les morceaux d'un même groupe sont réunis.
+function joinGroups(list) {
+    const joined = [];
+    list.forEach((group) => {
+        const known = joined.filter((other) => other.name === group.name)[0];
+        if (known) known.channels = known.channels.concat(group.channels);
+        else joined.push({ name: group.name, channels: group.channels.slice() });
+    });
+    return joined;
+}
+
 export function parseBackup(text) {
     const merged = splitObjects(text).map((part) => JSON.parse(part)).reduce(merge, {});
     const settings = {};
     for (const key of Object.keys(merged)) {
         if (!Object.prototype.hasOwnProperty.call(defaultConfig, key) || SKIPPED.indexOf(key) !== -1) continue;
-        if (validValue(key, merged[key])) settings[key] = merged[key];
+        if (validValue(key, merged[key])) settings[key] = key === 'channelGroups' ? joinGroups(merged[key]) : merged[key];
     }
     return settings;
 }
