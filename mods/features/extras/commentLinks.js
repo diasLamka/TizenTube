@@ -61,16 +61,22 @@ function linkRuns(runs) {
     const result = [];
     let added = 0;
     runs.forEach((run) => {
-        const links = run && !run.navigationEndpoint ? findVideoLinks(run.text) : [];
+        // Un run déjà lié à une lecture ou à une page YouTube reste tel quel ; un run lié à une simple adresse
+        // (redirection que la TV ne sait pas ouvrir) reçoit à la place la lecture de la vidéo ou de la playlist.
+        const own = run && run.navigationEndpoint;
+        const replaceable = !own || (!own.watchEndpoint && !own.browseEndpoint);
+        const links = run && replaceable ? findVideoLinks(run.text) : [];
         if (!links.length) return result.push(run);
+        const plain = Object.assign({}, run);
+        delete plain.navigationEndpoint;
         let cursor = 0;
         links.forEach((link) => {
-            if (link.start > cursor) result.push(Object.assign({}, run, { text: run.text.slice(cursor, link.start) }));
-            result.push(Object.assign({}, run, { text: run.text.substr(link.start, link.length), navigationEndpoint: endpoint(link) }));
+            if (link.start > cursor) result.push(Object.assign({}, plain, { text: run.text.slice(cursor, link.start) }));
+            result.push(Object.assign({}, plain, { text: run.text.substr(link.start, link.length), navigationEndpoint: endpoint(link) }));
             cursor = link.start + link.length;
             added++;
         });
-        if (cursor < run.text.length) result.push(Object.assign({}, run, { text: run.text.slice(cursor) }));
+        if (cursor < run.text.length) result.push(Object.assign({}, plain, { text: run.text.slice(cursor) }));
     });
     return { runs: result, added };
 }
