@@ -51,6 +51,38 @@ function mainMenu(update, selected) {
         entries.map((entry) => entry.action).indexOf(selected));
 }
 
+// Entrées rangées dans les catégories des réglages TizenTube (lecteur, interface, divers).
+export function settingsEntries(group) {
+    const entry = (title, action, subtitle, icon) => submenu(title, action, subtitle, icon);
+    const count = (list) => String(list.length);
+    const groups = {
+        player: () => [
+            entry(t('extras.playback.title'), 'TTX_PLAYBACK_MENU', undefined, 'SKIP_NEXT'),
+            entry(t('extras.bar.title'), 'TTX_BAR_MENU', undefined, 'TV'),
+            entry(t('extras.sleep.title'), 'TTX_SLEEP_MENU', describeSleepTimer(), 'TIMER'),
+            entry(t('extras.zoom.title'), 'TTX_ZOOM_MENU', zoomChoiceLabel(zoomSelection()), 'TV'),
+            entry(t('extras.profile.title'), 'TTX_PROFILE_MENU', undefined, 'SETTINGS'),
+            { name: t('extras.speed.perChannel'), icon: 'SLOW_MOTION_VIDEO', value: 'rememberSpeedPerChannel' },
+            entry(t('extras.speed.saved'), 'TTX_SPEEDS_MENU', count(Object.keys(configRead('channelSpeeds'))), 'SLOW_MOTION_VIDEO')
+        ],
+        interface: () => [
+            entry(t('extras.unfinished.title'), 'TTX_UNFINISHED_MENU', String(unfinishedList().length), 'SKIP_NEXT'),
+            entry(t('extras.time.title'), 'TTX_TIME_MENU', durationLabel(maxMinutes()), 'TIMER'),
+            entry(t('extras.groups.title'), 'TTX_GROUPS_MENU', activeGroup() || t('extras.groups.showAll'), 'EYE_OFF'),
+            entry(t('extras.bookmarks.title'), 'TTX_BOOKMARKS_MENU', undefined, 'ADD'),
+            entry(t('extras.night.title'), 'TTX_NIGHT_MENU', t(configRead('nightMode') ? 'extras.on' : 'extras.off'), 'SETTINGS'),
+            entry(t('extras.keys.title'), 'TTX_KEYS_MENU', count(Object.keys(configRead('keyActions'))), 'SETTINGS')
+        ],
+        misc: () => [
+            entry(t('extras.channels.title'), 'TTX_CHANNELS_MENU', count(configRead('blockedChannels')), 'EYE_OFF'),
+            entry(t('extras.words.title'), 'TTX_WORDS_MENU', count(configRead('blockedKeywords')), 'EYE_OFF'),
+            entry(t('extras.backup.save'), 'TTX_BACKUP', undefined, 'OPEN_IN_NEW'),
+            entry(t('extras.backup.restore'), 'TTX_RESTORE', undefined, 'SYSTEM_UPDATE')
+        ]
+    };
+    return groups[group] ? groups[group]() : [];
+}
+
 function checkbox(title, key, action, subtitle) {
     return button(title, action, undefined, { subtitle, icon: 'SETTINGS', state: checkState(configRead(key)) });
 }
