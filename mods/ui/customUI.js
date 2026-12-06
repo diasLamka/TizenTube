@@ -26,8 +26,10 @@ function applyPatches() {
     }
 
     const origMethod = window._yttv[methods[0]];
+    showToast('TizenTube', `lecteur : ${methods.length} point(s) d'accroche, patch ${configRead('enablePatchingVideoPlayer') ? 'actif' : 'désactivé'}`);
 
     function YtlrPlayerActionsContainer() {
+        showToast('TizenTube', 'lecteur : barre construite avec le patch');
         const args = Array.prototype.slice.call(arguments);
         const isClass = /^class\s/.test(origMethod.toString());
 
