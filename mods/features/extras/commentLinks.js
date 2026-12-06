@@ -7,8 +7,8 @@
 //   - contentText.runs                                        (commentRenderer)
 //   - commentEntityPayload.properties.content.commandRuns     (commentViewModel)
 
-const VIDEO_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\\/(?:watch\?[^\s<>"]*?\bv=|shorts\/|live\/|embed\/)|youtu\.be\\/)([\w-]{11})(?![\w-])[^\s<>"]*/gi;
-const PLAYLIST_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?youtube\.com\\/playlist\?[^\s<>"]*?\blist=([\w-]{13,})[^\s<>"]*/gi;
+const VIDEO_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?[^\s<>"]*?\bv=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])[^\s<>"]*/gi;
+const PLAYLIST_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?youtube\.com\/playlist\?[^\s<>"]*?\blist=([\w-]{13,})[^\s<>"]*/gi;
 const TRAILING = /[.,;:!?)\]}»"'’”]+$/;
 
 // « 90 », « 90s », « 1m30s », « 1h2m3s » -> secondes.
