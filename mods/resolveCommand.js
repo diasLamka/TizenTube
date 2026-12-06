@@ -29,6 +29,43 @@ export function findFunction(funcName) {
     }
 }
 
+// Réglages de la vidéo en cours, du plus important au moins important.
+// Un seul bloc, inséré après les deux premiers réglages de YouTube ; ce qui s'y trouvait déjà
+// est retiré d'abord, pour qu'une même entrée ne soit jamais affichée deux fois.
+const actionCommands = (action, ...more) => [{ customAction: { action } }, ...more];
+const actionsOf = (item) => (item?.compactLinkRenderer?.serviceEndpoint?.commandExecutorCommand?.commands || [])
+    .map((command) => command.customAction?.action);
+
+function videoSettingsEntries() {
+    const extras = playerMenuButtons();
+    const pip = window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.HasSystemFeature &&
+        window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture');
+    return [
+        extras.loop,
+        buttonItem({ title: t('player.miniPlayer') }, { icon: 'CLEAR_COOKIES' }, actionCommands('ENTER_MP')),
+        pip && buttonItem({ title: t('player.pictureInPicture') }, { icon: 'TV' },
+            actionCommands('ENTER_PIP', { signalAction: { signal: 'POPUP_BACK' } })),
+        extras.restart,
+        extras.undo,
+        extras.bookmarks,
+        extras.sleep,
+        extras.zoom,
+        buttonItem({ title: t('player.screenOff') }, { icon: 'EYE_OFF' }, actionCommands('SCREEN_OFF')),
+        buttonItem({ title: t('player.share.button') }, { icon: 'OPEN_IN_NEW' }, actionCommands('SHARE')),
+        extras.night,
+        extras.profile
+    ].filter(Boolean);
+}
+
+function insertVideoSettings(items) {
+    const entries = videoSettingsEntries();
+    const ours = new Set(entries.flatMap(actionsOf));
+    for (let i = items.length - 1; i >= 0; i--) {
+        if (actionsOf(items[i]).some((action) => ours.has(action))) items.splice(i, 1);
+    }
+    items.splice(2, 0, ...entries);
+}
+
 // Patch resolveCommand to be able to change TizenTube settings
 
 export function patchResolveCommand() {
@@ -98,63 +135,7 @@ export function patchResolveCommand() {
                         }
                     }
 
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(2, 0,
-                        buttonItem(
-                            { title: t('player.miniPlayer') },
-                            { icon: 'CLEAR_COOKIES' }, [
-                            {
-                                customAction: {
-                                    action: 'ENTER_MP'
-                                }
-                            }
-                        ])
-                    );
-
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                        buttonItem(
-                            { title: t('player.share.button') },
-                            { icon: 'OPEN_IN_NEW' }, [
-                            {
-                                customAction: {
-                                    action: 'SHARE'
-                                }
-                            }
-                        ])
-                    );
-
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                        buttonItem(
-                            { title: t('player.screenOff') },
-                            { icon: 'EYE_OFF' }, [
-                            {
-                                customAction: {
-                                    action: 'SCREEN_OFF'
-                                }
-                            }
-                        ])
-                    );
-
-                    items.splice(3, 0, ...playerMenuButtons());
-
-                    if (window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.HasSystemFeature &&
-                        window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture')) {
-                        cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                            buttonItem(
-                                { title: t('player.pictureInPicture') },
-                                { icon: 'TV' }, [
-                                {
-                                    customAction: {
-                                        action: 'ENTER_PIP'
-                                    }
-                                },
-                                {
-                                    signalAction: {
-                                        signal: 'POPUP_BACK'
-                                    }
-                                }
-                            ])
-                        );
-                    }
+                    insertVideoSettings(items);
                 } else if (cmd?.watchEndpoint?.videoId) {
                     window.isPipPlaying = false;
                     const ytlrPlayerContainer = document.querySelector('ytlr-player-container');

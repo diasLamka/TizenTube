@@ -76,7 +76,10 @@ function barMenu(update, selected) {
         submenu(t('extras.bar.size'), 'TTX_BAR_SIZE_MENU', barSizeLabel(configRead('progressBarSize')), 'TV'),
         submenu(t('extras.bar.shade'), 'TTX_SHADE_MENU', shadeLabel(configRead('controlsShade')), 'TV'),
         checkbox(t('extras.bar.restartButton'), 'showRestartButton', 'TTX_TOGGLE_RESTART_BUTTON', t('extras.appliesNextLoad')),
-        checkbox(t('extras.bar.bookmarkButton'), 'showBookmarkButton', 'TTX_TOGGLE_BOOKMARK_BUTTON', t('extras.appliesNextLoad'))
+        checkbox(t('extras.bar.bookmarkButton'), 'showBookmarkButton', 'TTX_TOGGLE_BOOKMARK_BUTTON', t('extras.appliesNextLoad')),
+        checkbox(t('extras.bar.loopButton'), 'showLoopButton', 'TTX_TOGGLE_LOOP_BUTTON', t('extras.appliesNextLoad')),
+        checkbox(t('extras.bar.sleepButton'), 'showSleepButton', 'TTX_TOGGLE_SLEEP_BUTTON', t('extras.appliesNextLoad')),
+        checkbox(t('extras.bar.zoomButton'), 'showZoomButton', 'TTX_TOGGLE_ZOOM_BUTTON', t('extras.appliesNextLoad'))
     ], 'ttx-bar', update, selected);
 }
 
@@ -180,6 +183,9 @@ const actions = {
     TTX_SHADE_MENU: () => choiceMenu(t('extras.bar.shade'), '', SHADE_CHOICES, configRead('controlsShade'), shadeLabel, 'TTX_SET_SHADE', 'ttx-shade', 'TV'),
     TTX_SET_SHADE: (shade) => { configWrite('controlsShade', shade); barMenu(true, 3); },
     TTX_TOGGLE_RESTART_BUTTON: () => { toggle('showRestartButton'); barMenu(true, 4); },
+    TTX_TOGGLE_LOOP_BUTTON: () => { toggle('showLoopButton'); barMenu(true, 6); },
+    TTX_TOGGLE_SLEEP_BUTTON: () => { toggle('showSleepButton'); barMenu(true, 7); },
+    TTX_TOGGLE_ZOOM_BUTTON: () => { toggle('showZoomButton'); barMenu(true, 8); },
     TTX_PLAYBACK_MENU: () => playbackMenu(false),
     TTX_RESTART: () => restartVideo(),
     TTX_TOGGLE_LOOP: () => toggleLoop(),
@@ -227,15 +233,16 @@ export function extrasAction(action, parameters) {
     if (actions[action]) actions[action](parameters);
 }
 
+// Entrées ajoutées aux réglages de la vidéo en cours ; resolveCommand.js les range par importance.
 export function playerMenuButtons() {
-    return [
-        button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
-        button(t('extras.jumps.undo'), 'TTX_UNDO_JUMP', undefined, { close: true, icon: 'REPLAY' }),
-        button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'REPLAY', state: checkState(isLooping()) }),
-        button(t('extras.bookmarks.title'), 'TTX_BOOKMARKS_MENU', undefined, { icon: 'ADD' }),
-        button(t('extras.profile.title'), 'TTX_PROFILE_MENU', undefined, { icon: 'SETTINGS' }),
-        button(t('extras.night.title'), 'TTX_NIGHT_MENU', undefined, { icon: 'SETTINGS' }),
-        button(t('extras.sleep.title'), 'TTX_SLEEP_MENU', undefined, { icon: 'TIMER' }),
-        button(t('extras.zoom.title'), 'TTX_ZOOM_MENU', undefined, { icon: 'TV' })
-    ];
+    return {
+        loop: button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'REPLAY', state: checkState(isLooping()) }),
+        restart: button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
+        undo: button(t('extras.jumps.undo'), 'TTX_UNDO_JUMP', undefined, { close: true, icon: 'REPLAY' }),
+        bookmarks: button(t('extras.bookmarks.title'), 'TTX_BOOKMARKS_MENU', undefined, { icon: 'ADD' }),
+        sleep: button(t('extras.sleep.title'), 'TTX_SLEEP_MENU', undefined, { icon: 'TIMER' }),
+        zoom: button(t('extras.zoom.title'), 'TTX_ZOOM_MENU', undefined, { icon: 'TV' }),
+        night: button(t('extras.night.title'), 'TTX_NIGHT_MENU', undefined, { icon: 'SETTINGS' }),
+        profile: button(t('extras.profile.title'), 'TTX_PROFILE_MENU', undefined, { icon: 'SETTINGS' })
+    };
 }

@@ -379,7 +379,10 @@
                 "thick": "Épaisse",
                 "thicker": "Très épaisse"
             },
-            "bookmarkButton": "Bouton « Marque-page »"
+            "bookmarkButton": "Bouton « Marque-page »",
+            "loopButton": "Bouton « Répéter cette vidéo »",
+            "sleepButton": "Bouton « Minuterie de veille »",
+            "zoomButton": "Bouton « Zoom »"
         },
         "playback": {
             "title": "Lecture",
