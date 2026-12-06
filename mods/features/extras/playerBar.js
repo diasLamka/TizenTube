@@ -1,6 +1,7 @@
 // Barre de lecture : couleur, épaisseur, temps restant et heure de fin.
 import { t } from 'i18next';
 import { configRead, configChangeEmitter } from '../../config.js';
+import { findBar } from './barGeometry.js';
 import { currentVideo, formatDuration, onWatchPage, visibleTimeLabel } from './player.js';
 
 export const BAR_COLORS = ['default', '#ff0033', '#ff9100', '#ffd600', '#2ba640', '#3ea6ff', '#b388ff', '#ff5fa2'];
@@ -46,51 +47,36 @@ function barStyle() {
     return css;
 }
 
-// YouTube peint la partie lue avec un dégradé ou un rouge que les noms de classes ne désignent pas de façon
-// fiable (ils changent à chaque version). On repère donc les éléments de la barre à leur apparence réelle.
+// La barre est repérée à l'écran (voir barGeometry.js), pas par les noms de classes de YouTube.
 const FLAG = 'data-ttx-bar';
+const SIZE_FLAG = 'data-ttx-size';
 
-function looksPlayed(element) {
-    const computed = window.getComputedStyle(element);
-    if (/gradient/.test(computed.backgroundImage || '')) return true;
-    const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(computed.backgroundColor || '');
-    return !!rgb && Number(rgb[1]) > 180 && Number(rgb[2]) < 120 && Number(rgb[3]) < 140 && (rgb[4] === undefined || Number(rgb[4]) > 0.5);
-}
-
-let reported = false;
-
-function describeBar(bar) {
-    const lines = [];
-    bar.querySelectorAll('*').forEach((element, i) => {
-        if (i > 40) return;
-        const computed = window.getComputedStyle(element);
-        lines.push(`${element.tagName.toLowerCase()}[${element.getAttribute('idomkey') || ''}].${String(element.className || '').slice(0, 60)} bg=${computed.backgroundColor} img=${(computed.backgroundImage || '').slice(0, 40)} flag=${element.hasAttribute(FLAG)}`);
+function clear(attribute, property) {
+    Array.prototype.forEach.call(document.querySelectorAll('[' + attribute + ']'), (element) => {
+        element.style.removeProperty(property);
+        element.removeAttribute(attribute);
     });
-    return lines.join(' | ');
 }
 
 function recolorBar() {
-    const bar = document.querySelector('ytlr-progress-bar');
-    if (!bar) return;
+    const video = document.querySelector('video');
+    const watch = document.querySelector('ytlr-watch-default');
     const color = preview || configRead('progressBarColor');
-    const wanted = isHexColor(color) ? color : null;
-    let painted = 0;
-    bar.querySelectorAll('*').forEach((element) => {
-        if (element.closest('.ttx-segments')) return;
-        if (!wanted) {
-            if (element.hasAttribute(FLAG)) { element.style.removeProperty('background'); element.removeAttribute(FLAG); }
-            return;
-        }
-        if (element.hasAttribute(FLAG) || looksPlayed(element)) {
-            element.style.setProperty('background', wanted, 'important');
-            element.setAttribute(FLAG, wanted);
-            painted++;
-        }
-    });
-    // Une seule fois par lancement : ce que la barre contient, pour comprendre un échec éventuel.
-    if (!reported && wanted) {
-        reported = true;
-        console.info(`TizenTube barre : ${painted} élément(s) recolorié(s). ${describeBar(bar)}`);
+    const size = Number(configRead('progressBarSize'));
+    const wantColor = isHexColor(color);
+    const wantSize = size !== 1 && BAR_SIZES.indexOf(size) !== -1;
+    if (!wantColor) clear(FLAG, 'background');
+    if (!wantSize) clear(SIZE_FLAG, 'transform');
+    if ((!wantColor && !wantSize) || !watch || !video || !isFinite(video.duration) || !video.duration) return;
+    const bar = findBar(watch, video, { width: window.innerWidth, height: window.innerHeight });
+    if (!bar) return;
+    if (wantColor && bar.played) {
+        bar.played.style.setProperty('background', color, 'important');
+        bar.played.setAttribute(FLAG, color);
+    }
+    if (wantSize) {
+        bar.track.style.setProperty('transform', `scaleY(${size})`, 'important');
+        bar.track.setAttribute(SIZE_FLAG, size);
     }
 }
 
@@ -176,4 +162,5 @@ new MutationObserver(() => {
     updateEndTime();
     window.requestAnimationFrame(updateEndTime);
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hybridnavfocusable'] });
-setInterval(() => { updateEndTime(); recolorBar(); }, 250);
+setInterval(updateEndTime, 250);
+setInterval(recolorBar, 500);
