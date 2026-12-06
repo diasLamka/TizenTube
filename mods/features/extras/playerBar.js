@@ -72,15 +72,35 @@ function recolorBar() {
     sized.forEach((element) => element.setAttribute(SIZE_FLAG, '1'));
 }
 
+// La page interdit les balises <style> sans autorisation (« Refused to apply inline style ») : une règle posée
+// ainsi est ignorée. Une feuille de style construite par script n'est pas concernée ; à défaut, une balise
+// <style> portant l'autorisation d'une balise existante.
+let sheet = null;
 let style = null;
 
 function applyStyle() {
-    if (!style) {
-        style = document.createElement('style');
-        style.id = 'ttx-bar';
-        (document.head || document.body).appendChild(style);
+    const css = barStyle();
+    if (sheet === null) {
+        sheet = false;
+        try {
+            if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in document) {
+                const created = new CSSStyleSheet();
+                document.adoptedStyleSheets = Array.prototype.slice.call(document.adoptedStyleSheets).concat(created);
+                sheet = created;
+            }
+        } catch (error) { sheet = false; }
     }
-    style.textContent = barStyle();
+    if (sheet) sheet.replaceSync(css);
+    else {
+        if (!style) {
+            style = document.createElement('style');
+            style.id = 'ttx-bar';
+            const existing = document.querySelector('style[nonce]');
+            if (existing && existing.nonce) style.setAttribute('nonce', existing.nonce);
+            (document.head || document.body).appendChild(style);
+        }
+        style.textContent = css;
+    }
     recolorBar();
 }
 
