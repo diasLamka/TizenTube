@@ -1,13 +1,13 @@
 import { configRead } from '../config.js';
 import Chapters from '../ui/chapters.js';
 import resolveCommand from '../resolveCommand.js';
-import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, TileRenderer, ButtonRenderer } from '../ui/ytUI.js';
+import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, TileRenderer, ButtonRenderer, showToast } from '../ui/ytUI.js';
 import { findFeedbackToken } from '../utils/innerTubeCalls.js';
 import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
 import { rememberChannel } from './extras/player.js';
-import { linkComments } from './extras/commentLinks.js';
+import { linkComments, watchResponses } from './extras/commentLinks.js';
 
 /**
  * This is a minimal reimplementation of the following uBlock Origin rule:
@@ -346,6 +346,8 @@ JSON.stringify = function (value, replacer, space) {
 };
 
 window.JSON.stringify = JSON.stringify;
+
+watchResponses((message) => showToast('TizenTube', message));
 
 // Patch JSON.parse to use the custom one
 window.JSON.parse = JSON.parse;
