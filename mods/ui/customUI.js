@@ -14,6 +14,13 @@ function applyPatches() {
     });
 
     if (methods.length === 0) {
+        // Diagnostic : le point d'accroche des boutons du lecteur est introuvable ; on dit à l'écran ce qui existe.
+        applyPatches.tries = (applyPatches.tries || 0) + 1;
+        if (applyPatches.tries === 60) {
+            const candidates = Object.keys(window._yttv).filter((key) => typeof window._yttv[key] === 'function'
+                && /TRANSPORT_CONTROLS_BUTTON_TYPE|engagementActions/.test(window._yttv[key].toString()));
+            showToast('TizenTube', `lecteur : ${candidates.length} candidate(s) ${candidates.slice(0, 6).map((key) => key + ':' + window._yttv[key].toString().length).join(' ')}`.slice(0, 280));
+        }
         setTimeout(applyPatches, 250);
         return;
     }
