@@ -7,8 +7,8 @@
 //   - contentText.runs                                        (commentRenderer)
 //   - commentEntityPayload.properties.content.commandRuns     (commentViewModel)
 
-const VIDEO_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?[^\s<>"]*?\bv=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])[^\s<>"]*/gi;
-const PLAYLIST_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?youtube\.com\/playlist\?[^\s<>"]*?\blist=([\w-]{13,})[^\s<>"]*/gi;
+const VIDEO_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\\/(?:watch\?[^\s<>"]*?\bv=|shorts\/|live\/|embed\/)|youtu\.be\\/)([\w-]{11})(?![\w-])[^\s<>"]*/gi;
+const PLAYLIST_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?youtube\.com\\/playlist\?[^\s<>"]*?\blist=([\w-]{13,})[^\s<>"]*/gi;
 const TRAILING = /[.,;:!?)\]}»"'’”]+$/;
 
 // « 90 », « 90s », « 1m30s », « 1h2m3s » -> secondes.
@@ -104,8 +104,9 @@ function visit(node, stats, depth) {
     Object.keys(node).forEach((key) => visit(node[key], stats, depth + 1));
 }
 
-const MARKERS = ['commentEntityPayload', '"commentRenderer"', '"commentThreadRenderer"'];
-const URL_HINTS = ['youtube.com/playlist?list=', 'youtube.com/watch?v=', 'youtu.be/', 'youtube.com/shorts/'];
+const MARKERS = ['commentEntityPayload', 'commentRenderer', 'commentThreadRenderer', 'commentViewModel', 'commentsEntryPoint'];
+// YouTube écrit « = » en = et « / » en \/ dans ses réponses : on ne cherche que le début des adresses.
+const URL_HINTS = ['youtube.com/playlist', 'youtube.com/watch', 'youtu.be/', 'youtube.com/shorts', 'youtube.com\\/playlist', 'youtube.com\\/watch', 'youtu.be\\/', 'youtube.com\\/shorts'];
 
 // Chemin du premier texte qui contient une adresse YouTube (pour comprendre une forme de réponse inconnue).
 function locate(node, path, depth) {
@@ -134,7 +135,7 @@ export function linkComments(response, text, report) {
     if (stats.added) console.info(`TizenTube : ${stats.added} lien(s) de vidéo ajouté(s) dans ${stats.seen} commentaire(s).`);
     else if (report && reportedShapes.length < 4) {
         // Rien n'a été lié : on dit à l'écran où se trouve le texte, pour adapter le code à la vraie forme.
-        const where = locate(response, '', 0);
+        const where = locate(response, '', 0) || (commented ? { path: '(aucun texte avec lien)', siblings: Object.keys(response || {}) } : null);
         if (where && reportedShapes.indexOf(where.path) === -1) {
             reportedShapes.push(where.path);
             report(`${commented ? 'commentaire' : 'autre'} : ${where.path} | ${where.siblings.join(',')}`.slice(0, 300));
