@@ -21,7 +21,7 @@ test('la ponctuation finale n\'est pas dans le lien, le temps de depart est lu',
 });
 
 test('ignore ce qui n\'est pas une video', () => {
-    ['https://www.youtube.com/@chaine', 'https://www.youtube.com/playlist?list=PLabc', 'https://exemple.com/watch?v=' + ID, 'youtu.be/court', 'x' + 'youtu.be/' + ID].forEach((text) =>
+    ['https://www.youtube.com/@chaine', 'https://exemple.com/watch?v=' + ID, 'youtu.be/court', 'x' + 'youtu.be/' + ID].forEach((text) =>
         assert.deepEqual(findVideoLinks(text), [], text));
 });
 
@@ -57,4 +57,28 @@ test('une reponse sans commentaires n\'est jamais parcourue ni modifiee', () => 
     const response = { contentText: { runs: [{ text: `https://youtu.be/${ID}` }] } };
     linkComments(response, '{"autre":"chose"}');
     assert.equal(response.contentText.runs[0].navigationEndpoint, undefined);
+});
+
+test('playlist : lien ouvrant la playlist, ponctuation exclue', () => {
+    const text = 'TOUS LES FILMS dispo ici https://www.youtube.com/playlist?list=PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL CONCOURS https://www.instant-gaming.com/fr/giveaway/x';
+    const links = findVideoLinks(text);
+    assert.equal(links.length, 1);
+    assert.equal(links[0].playlistId, 'PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL');
+    assert.equal(text.substr(links[0].start, links[0].length), 'https://www.youtube.com/playlist?list=PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL');
+    const content = { content: text };
+    linkComments({ commentEntityPayload: { properties: { content } } }, 'commentEntityPayload');
+    assert.equal(content.commandRuns[0].onTap.innertubeCommand.browseEndpoint.browseId, 'VLPLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL');
+});
+
+test('video dans une playlist : la liste est conservee dans le point d arrivee', () => {
+    const [link] = findVideoLinks(`https://www.youtube.com/watch?v=${ID}&list=PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL`);
+    assert.equal(link.videoId, ID);
+    assert.equal(link.playlistId, 'PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL');
+});
+
+test('forme inconnue : signalee, rien de modifie', () => {
+    let said = null;
+    const response = { commentThreadRenderer: { autre: 'chose' } };
+    linkComments(response, '"commentThreadRenderer"', (message) => { said = message; });
+    assert.ok(said);
 });
