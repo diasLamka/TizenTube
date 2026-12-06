@@ -102,3 +102,22 @@ test('les liens des commentaires sont retenus par video, sans doublon, avec un m
     const video = commentLinksOf('video-A').find((link) => link.videoId);
     assert.equal(video.startTime, 30);
 });
+
+test('une carte par lien est inseree sous le commentaire qui le contient, jamais sous un autre', () => {
+    const url = 'https://www.youtube.com/playlist?list=PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL';
+    const response = { continuationContents: { itemSectionContinuation: { contents: [
+        { commentThreadRenderer: { texte: 'TOUS LES FILMS ' + url } },
+        { commentThreadRenderer: { texte: 'bonjour' } },
+        { commentThreadRenderer: { texte: 'a ' + 'https://youtu.be/' + ID + ' b' } }
+    ] } } };
+    linkComments(response, '"commentThreadRenderer"');
+    const contents = response.continuationContents.itemSectionContinuation.contents;
+    assert.equal(contents.length, 5);
+    assert.ok(contents[1].compactLinkRenderer);
+    assert.equal(contents[1].compactLinkRenderer.serviceEndpoint.commandExecutorCommand.commands[0].customAction.parameters.playlistId, 'PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL');
+    assert.ok(contents[2].commentThreadRenderer);
+    assert.ok(contents[3].commentThreadRenderer);
+    assert.ok(contents[4].compactLinkRenderer);
+    linkComments(response, '"commentThreadRenderer"');
+    assert.equal(response.continuationContents.itemSectionContinuation.contents.length, 5);
+});
