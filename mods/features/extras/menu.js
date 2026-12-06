@@ -112,6 +112,19 @@ function findTitle(node, containers, depth) {
     return null;
 }
 
+// À défaut de conteneur connu : premier « title » lisible de la réponse.
+function anyTitle(node, depth) {
+    if (!node || typeof node !== 'object' || depth > 30) return null;
+    for (const key of Object.keys(node)) {
+        if (key === 'title' && textOf(node[key]) && textOf(node[key]).length > 2) return textOf(node[key]);
+    }
+    for (const key of Object.keys(node)) {
+        const found = anyTitle(node[key], depth + 1);
+        if (found) return found;
+    }
+    return null;
+}
+
 const linkTitles = {};
 
 function linkTitle(link) {
@@ -119,7 +132,7 @@ function linkTitle(link) {
     if (linkTitles[key] !== undefined) return Promise.resolve(linkTitles[key]);
     const request = link.videoId
         ? innerTubeRequest('/youtubei/v1/next', { videoId: link.videoId }).then((r) => findTitle(r, ['videoMetadataRenderer', 'videoPrimaryInfoRenderer', 'videoDetails'], 0))
-        : innerTubeRequest('/youtubei/v1/browse', { browseId: 'VL' + link.playlistId }).then((r) => findTitle(r, ['playlistHeaderRenderer', 'playlistHeaderViewModel', 'header', 'metadata'], 0));
+        : innerTubeRequest('/youtubei/v1/browse', { browseId: 'VL' + link.playlistId }).then((r) => findTitle(r, ['playlistHeaderRenderer', 'playlistHeaderViewModel', 'header', 'metadata'], 0) || anyTitle(r, 0));
     const limit = new Promise((resolve) => setTimeout(() => resolve(null), 3500));
     return Promise.race([request.then((title) => { linkTitles[key] = title; return title; }), limit]).catch(() => null);
 }
