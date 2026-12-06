@@ -2,7 +2,7 @@
 
 import { extractAssignedFunctions } from "../utils/ASTParser.js";
 import { configRead } from "../config.js";
-import { ButtonRenderer } from "./ytUI.js";
+import { ButtonRenderer, showToast } from "./ytUI.js";
 import { t } from 'i18next';
 import { isLooping } from '../features/extras/playback.js';
 
@@ -99,6 +99,21 @@ function applyPatches() {
         }).left.split('.')[1];
 
         const engagementActionButton = functions.find(func => func.rhs.includes('props.data.engagementActions')).left.split('.')[1];
+
+        // Diagnostic : les boutons ajoutés n'apparaissent pas sur le lecteur ; on dit à l'écran ce qui est trouvé.
+        showToast('TizenTube', `boutons du lecteur : groupe=${settingActionGroup} actions=${engagementActionButton} type=${typeof inst[engagementActionButton]}`);
+        if (typeof inst[engagementActionButton] === 'function') {
+            const probed = inst[engagementActionButton];
+            let said = false;
+            inst[engagementActionButton] = function () {
+                const res = probed.apply(this, arguments);
+                if (!said) {
+                    said = true;
+                    showToast('TizenTube', `actions du lecteur : ${(res || []).map((item) => String(item && item.type).replace('TRANSPORT_CONTROLS_BUTTON_TYPE_', '')).join(',')}`.slice(0, 280));
+                }
+                return res;
+            };
+        }
 
         if (engagementActionButton && configRead('enableSpeedControlsButton')) {
             const origEngagementActionButton = inst[engagementActionButton];
