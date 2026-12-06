@@ -22,7 +22,7 @@ const origParse = JSON.parse;
 JSON.parse = function () {
   const r = origParse.apply(this, arguments);
   try {
-    linkComments(r, arguments[0], (message) => showToast('TizenTube', message), () => currentVideo().id);
+    linkComments(r, arguments[0], null, () => currentVideo().id);
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
 
@@ -347,7 +347,7 @@ JSON.stringify = function (value, replacer, space) {
 
 window.JSON.stringify = JSON.stringify;
 
-watchResponses((message) => showToast('TizenTube', message), () => currentVideo().id);
+watchResponses(null, () => currentVideo().id);
 
 // Patch JSON.parse to use the custom one
 window.JSON.parse = JSON.parse;

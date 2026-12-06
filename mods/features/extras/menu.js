@@ -369,7 +369,6 @@ export function extrasAction(action, parameters) {
 // Entrées ajoutées aux réglages de la vidéo en cours ; resolveCommand.js les range par importance.
 export function playerMenuButtons() {
     return {
-        links: currentCommentLinks().length ? button(t('extras.links.title'), 'TTX_COMMENT_LINKS', undefined, { subtitle: String(currentCommentLinks().length), icon: 'OPEN_IN_NEW' }) : null,
         loop: button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'REPLAY', state: checkState(isLooping()) }),
         restart: button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
         undo: button(t('extras.jumps.undo'), 'TTX_UNDO_JUMP', undefined, { close: true, icon: 'REPLAY' }),
