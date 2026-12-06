@@ -118,6 +118,9 @@ test('une carte par lien est inseree sous le commentaire qui le contient, jamais
     assert.ok(contents[2].commentThreadRenderer);
     assert.ok(contents[3].commentThreadRenderer);
     assert.ok(contents[4].compactLinkRenderer);
+    assert.equal(contents[0].commentThreadRenderer.texte, 'TOUS LES FILMS ▶ Playlist YouTube');
+    assert.equal(contents[3].commentThreadRenderer.texte, 'a ▶ Vidéo YouTube b');
+    assert.equal(contents[2].commentThreadRenderer.texte, 'bonjour');
     linkComments(response, '"commentThreadRenderer"');
     assert.equal(response.continuationContents.itemSectionContinuation.contents.length, 5);
 });

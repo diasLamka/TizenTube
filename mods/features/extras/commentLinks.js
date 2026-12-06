@@ -134,6 +134,26 @@ function card(link) {
     };
 }
 
+// Remplace, dans le texte du commentaire, chaque adresse par « ▶ titre » (ou son type tant que le titre est inconnu).
+function inlineLabels(node, depth) {
+    if (depth > 40 || node === null || typeof node !== 'object') return;
+    const hasRuns = !Array.isArray(node) && node.commandRuns;
+    Object.keys(node).forEach((key) => {
+        const value = node[key];
+        if (typeof value === 'string') {
+            if (hasRuns || value.indexOf('youtu') === -1) return;
+            const links = findVideoLinks(value);
+            if (!links.length) return;
+            let text = value;
+            links.slice().reverse().forEach((link) => {
+                const name = knownTitles[titleKey(link)] || (link.videoId ? 'Vidéo YouTube' : 'Playlist YouTube');
+                text = text.slice(0, link.start) + '▶ ' + name + text.slice(link.start + link.length);
+            });
+            node[key] = text;
+        } else inlineLabels(value, depth + 1);
+    });
+}
+
 function cardsOf(item) {
     if (!item || typeof item !== 'object' || Array.isArray(item) || item.ttxLinkCard) return [];
     if (!Object.keys(item).some((key) => /^comment/i.test(key))) return [];
@@ -151,6 +171,7 @@ function visit(node, stats, depth) {
             // (déjà fait si la carte suit : une réponse peut être analysée deux fois)
             const cards = node[i + 1] && node[i + 1].ttxLinkCard ? [] : cardsOf(node[i]);
             if (cards.length) {
+                inlineLabels(node[i], 0);
                 node.splice(i + 1, 0, ...cards);
                 i += cards.length;
                 stats.cards = (stats.cards || 0) + cards.length;
@@ -204,15 +225,16 @@ export function commentLinksOf(videoId) {
 // `videoId` : identifiant de la vidéo regardée (valeur ou fonction) ; `report` : message à l'écran.
 export function linkComments(response, text, report, videoId) {
     if (typeof text !== 'string' || !MARKERS.some((marker) => text.indexOf(marker) !== -1)) return response;
-    visit(response, { seen: 0, added: 0 }, 0);
+    // Les liens sont collectés avant que le texte des commentaires ne soit modifié.
     const id = typeof videoId === 'function' ? videoId() : videoId;
     if (id) {
         found[id] = found[id] || [];
         const before = found[id].length;
         const out = { added: 0 };
         collect(response, id, 0, out);
-        if (out.added && !before && report) report(`${found[id].length} lien(s) YouTube dans les commentaires : réglages de la vidéo, « Liens des commentaires ».`);
+        if (out.added && !before && report) report(`${found[id].length} lien(s) YouTube dans les commentaires : sous le commentaire, ou réglages de la vidéo.`);
     }
+    visit(response, { seen: 0, added: 0 }, 0);
     return response;
 }
 
