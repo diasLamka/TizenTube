@@ -12,15 +12,16 @@ const SHA_NEW = 'b'.repeat(40);
 const payload = (name) => `window.__ran = (window.__ran || []).concat(${JSON.stringify(name)});\n` + '/* '.padEnd(1200, 'x') + ' */';
 
 // routes : { fragment d'adresse: réponse | Error } ; la première clé contenue dans l'adresse gagne.
-async function load({ routes, stored }) {
+async function load({ routes, stored, trustedTypes }) {
     const requested = [];
     const store = new Map(stored ? [['ttx_live_sha', stored]] : []);
     const window = {
         localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
     };
     window.window = window;
+    if (trustedTypes) window.trustedTypes = { createPolicy: (name, rules) => ({ createScript: (text) => ({ trustedScript: rules.createScript(text) }) }) };
     const context = vm.createContext({
-        window, console: { warn() {}, error() {} }, setTimeout, clearTimeout, Promise, Date, AbortController,
+        window, console: { info() {}, warn() {}, error() {} }, setTimeout, clearTimeout, Promise, Date, AbortController,
         fetch: async (url) => {
             requested.push(url);
             const key = Object.keys(routes).find((fragment) => url.includes(fragment));
@@ -29,13 +30,18 @@ async function load({ routes, stored }) {
             return { ok: answer.status ? answer.status < 400 : true, status: answer.status || 200, text: async () => answer.body };
         }
     });
+    // Trusted Types imposes : eval refuse toute chaine brute, n'accepte qu'un objet cree par une politique.
+    if (trustedTypes) context.eval = (value) => {
+        if (typeof value === 'string') throw new TypeError("This document requires 'TrustedScript' assignment.");
+        return vm.runInContext(value.trustedScript, context);
+    };
     vm.runInContext(source, context);
     await new Promise((done) => setTimeout(done, 50));
     return { ran: Array.from(window.__ran || []), requested, store };
 }
 
 const api = (sha) => ({ body: sha + '\n' });
-const pinnedUrl = (sha) => `raw.githubusercontent.com/diasLamka/TizenTube/${sha}/tizentube.js`;
+const pinnedUrl = (sha) => `@${sha}/tizentube.js`;   // adresse jsDelivr figee au commit
 
 test('premier lancement : commit de live puis script a ce commit, commit memorise', async () => {
     const r = await load({ routes: { 'api.github.com': api(SHA_NEW), [pinnedUrl(SHA_NEW)]: { body: payload('nouveau') } } });
@@ -64,9 +70,9 @@ test('GitHub injoignable : dernier commit connu', async () => {
     assert.deepEqual(r.ran, ['ancien']);
 });
 
-test('GitHub brut en panne : jsDelivr au meme commit', async () => {
-    const r = await load({ routes: { 'api.github.com': api(SHA_NEW), 'raw.githubusercontent.com': new Error('hors ligne'), [`@${SHA_NEW}/tizentube.js`]: { body: payload('cdn') } } });
-    assert.deepEqual(r.ran, ['cdn']);
+test('jsDelivr en panne : GitHub brut au meme commit', async () => {
+    const r = await load({ routes: { 'api.github.com': api(SHA_NEW), 'cdn.jsdelivr.net': new Error('hors ligne'), 'raw.githubusercontent.com': { body: payload('github') } } });
+    assert.deepEqual(r.ran, ['github']);
 });
 
 test('rien de connu et GitHub injoignable : copie de la branche en dernier recours', async () => {
@@ -81,5 +87,10 @@ test('une page HTML n\'est jamais executee', async () => {
 
 test('un commit memorise invalide est ignore', async () => {
     const r = await load({ stored: 'pas-un-sha', routes: { 'api.github.com': api(SHA_NEW), [pinnedUrl(SHA_NEW)]: { body: payload('nouveau') } } });
+    assert.deepEqual(r.ran, ['nouveau']);
+});
+
+test('Trusted Types impose : le script passe par une politique puis s\'execute', async () => {
+    const r = await load({ trustedTypes: true, routes: { 'api.github.com': api(SHA_NEW), [pinnedUrl(SHA_NEW)]: { body: payload('nouveau') } } });
     assert.deepEqual(r.ran, ['nouveau']);
 });
