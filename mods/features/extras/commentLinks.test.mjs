@@ -78,7 +78,7 @@ test('video dans une playlist : la liste est conservee dans le point d arrivee',
 
 test('forme inconnue : signalee, rien de modifie', () => {
     let said = null;
-    const response = { commentThreadRenderer: { autre: 'chose' } };
+    const response = { commentThreadRenderer: { texte: `https://youtu.be/${ID}` } };
     linkComments(response, '"commentThreadRenderer"', (message) => { said = message; });
-    assert.ok(said);
+    assert.match(said, /commentaire : \.commentThreadRenderer\.texte/);
 });

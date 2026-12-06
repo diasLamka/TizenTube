@@ -105,13 +105,40 @@ function visit(node, stats, depth) {
 }
 
 const MARKERS = ['commentEntityPayload', '"commentRenderer"', '"commentThreadRenderer"'];
+const URL_HINTS = ['youtube.com/playlist?list=', 'youtube.com/watch?v=', 'youtu.be/', 'youtube.com/shorts/'];
 
-// Appelée sur chaque réponse analysée : ne fait rien tant que ce n'est pas une réponse de commentaires.
+// Chemin du premier texte qui contient une adresse YouTube (pour comprendre une forme de réponse inconnue).
+function locate(node, path, depth) {
+    if (depth > 40 || node === null || typeof node !== 'object') return null;
+    const keys = Object.keys(node);
+    for (let i = 0; i < keys.length; i++) {
+        const value = node[keys[i]];
+        const here = Array.isArray(node) ? `${path}[]` : `${path}.${keys[i]}`;
+        if (typeof value === 'string' && findVideoLinks(value).length) return { path: here, siblings: Array.isArray(node) ? [] : keys };
+        const found = locate(value, here, depth + 1);
+        if (found) return found;
+    }
+    return null;
+}
+
+const reportedShapes = [];
+
+// Appelée sur chaque réponse analysée : ne fait rien tant qu'il n'y a ni commentaires ni adresse YouTube dans du texte.
 export function linkComments(response, text, report) {
-    if (typeof text !== 'string' || !MARKERS.some((marker) => text.indexOf(marker) !== -1)) return response;
+    if (typeof text !== 'string') return response;
+    const commented = MARKERS.some((marker) => text.indexOf(marker) !== -1);
+    const hinted = URL_HINTS.some((hint) => text.indexOf(hint) !== -1);
+    if (!commented && !hinted) return response;
     const stats = { seen: 0, added: 0 };
-    visit(response, stats, 0);
+    if (commented) visit(response, stats, 0);
     if (stats.added) console.info(`TizenTube : ${stats.added} lien(s) de vidéo ajouté(s) dans ${stats.seen} commentaire(s).`);
-    else if (!stats.seen && report) report('Commentaires : forme inconnue, liens non ajoutés.');
+    else if (report && reportedShapes.length < 4) {
+        // Rien n'a été lié : on dit à l'écran où se trouve le texte, pour adapter le code à la vraie forme.
+        const where = locate(response, '', 0);
+        if (where && reportedShapes.indexOf(where.path) === -1) {
+            reportedShapes.push(where.path);
+            report(`${commented ? 'commentaire' : 'autre'} : ${where.path} | ${where.siblings.join(',')}`.slice(0, 300));
+        }
+    }
     return response;
 }
