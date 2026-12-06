@@ -82,3 +82,17 @@ test('forme inconnue : signalee, rien de modifie', () => {
     linkComments(response, '"commentThreadRenderer"', (message) => { said = message; });
     assert.match(said, /commentaire : \.commentThreadRenderer\.texte/);
 });
+
+test('un run lie a une simple adresse (redirection) recoit la lecture de la playlist', () => {
+    const url = 'https://www.youtube.com/playlist?list=PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL';
+    const response = { contentText: { runs: [
+        { text: 'TOUS LES FILMS ' },
+        { text: url, navigationEndpoint: { urlEndpoint: { url: 'https://www.youtube.com/redirect?q=x' } } },
+        { text: 'CONCOURS', navigationEndpoint: { urlEndpoint: { url: 'https://exemple.com' } } }
+    ] } };
+    linkComments(response, '"commentRenderer"');
+    const runs = response.contentText.runs;
+    assert.equal(runs[1].navigationEndpoint.browseEndpoint.browseId, 'VLPLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL');
+    assert.equal(runs[1].navigationEndpoint.urlEndpoint, undefined);
+    assert.ok(runs[2].navigationEndpoint.urlEndpoint);
+});
