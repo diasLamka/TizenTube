@@ -16,7 +16,19 @@ const trace = (() => {
     };
 })();
 
+let failures = 0;
+
+// Toute exception est signalée (et le patch retenté quelques fois) au lieu d'interrompre silencieusement.
 function applyPatches() {
+    try {
+        attemptPatches();
+    } catch (error) {
+        trace(`erreur ${error && error.message}`);
+        if (++failures < 5) setTimeout(applyPatches, 1000);
+    }
+}
+
+function attemptPatches() {
     if (!window._yttv) return setTimeout(applyPatches, 250);
     // Pas d'attente d'une balise <video> : la barre du lecteur est construite avant elle, la première vidéo échapperait au patch.
     const methods = Object.keys(window._yttv).filter(key => {
