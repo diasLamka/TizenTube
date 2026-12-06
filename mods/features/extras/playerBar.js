@@ -75,8 +75,11 @@ function recolorBar() {
         bar.played.setAttribute(FLAG, color);
     }
     if (wantSize) {
-        bar.track.style.setProperty('transform', `scaleY(${size})`, 'important');
-        bar.track.setAttribute(SIZE_FLAG, size);
+        // Les segments de SponsorBlock suivent la barre : même agrandissement, sinon ils restent fins.
+        [bar.track].concat(Array.prototype.slice.call(document.querySelectorAll('.ttx-segments'))).forEach((element) => {
+            element.style.setProperty('transform', `scaleY(${size})`, 'important');
+            element.setAttribute(SIZE_FLAG, size);
+        });
     }
 }
 
