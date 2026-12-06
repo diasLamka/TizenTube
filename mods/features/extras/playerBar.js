@@ -36,7 +36,7 @@ function barStyle() {
     const size = Number(configRead('progressBarSize'));
     let css = '';
     if (isHexColor(color)) {
-        css += `ytlr-progress-bar [idomkey="slider"] > div:nth-child(2), ytlr-progress-bar [idomkey="playheadKnob"] > div { background-color: ${color} !important; }`;
+        css += `ytlr-progress-bar [idomkey="slider"] > div:nth-child(2), ytlr-progress-bar [idomkey="playheadKnob"] > div { background: ${color} !important; background-image: none !important; }`;
     }
     if (size !== 1 && BAR_SIZES.indexOf(size) !== -1) {
         css += `ytlr-progress-bar [idomkey="slider"], .ttx-segments { transform: scaleY(${size}) !important; }`;
@@ -44,6 +44,54 @@ function barStyle() {
     const shade = SHADES[configRead('controlsShade')];
     if (shade) css += `ytlr-watch-default [idomkey="shadow"] { background: ${shade} !important; }`;
     return css;
+}
+
+// YouTube peint la partie lue avec un dégradé ou un rouge que les noms de classes ne désignent pas de façon
+// fiable (ils changent à chaque version). On repère donc les éléments de la barre à leur apparence réelle.
+const FLAG = 'data-ttx-bar';
+
+function looksPlayed(element) {
+    const computed = window.getComputedStyle(element);
+    if (/gradient/.test(computed.backgroundImage || '')) return true;
+    const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(computed.backgroundColor || '');
+    return !!rgb && Number(rgb[1]) > 180 && Number(rgb[2]) < 120 && Number(rgb[3]) < 140 && (rgb[4] === undefined || Number(rgb[4]) > 0.5);
+}
+
+let reported = false;
+
+function describeBar(bar) {
+    const lines = [];
+    bar.querySelectorAll('*').forEach((element, i) => {
+        if (i > 40) return;
+        const computed = window.getComputedStyle(element);
+        lines.push(`${element.tagName.toLowerCase()}[${element.getAttribute('idomkey') || ''}].${String(element.className || '').slice(0, 60)} bg=${computed.backgroundColor} img=${(computed.backgroundImage || '').slice(0, 40)} flag=${element.hasAttribute(FLAG)}`);
+    });
+    return lines.join(' | ');
+}
+
+function recolorBar() {
+    const bar = document.querySelector('ytlr-progress-bar');
+    if (!bar) return;
+    const color = preview || configRead('progressBarColor');
+    const wanted = isHexColor(color) ? color : null;
+    let painted = 0;
+    bar.querySelectorAll('*').forEach((element) => {
+        if (element.closest('.ttx-segments')) return;
+        if (!wanted) {
+            if (element.hasAttribute(FLAG)) { element.style.removeProperty('background'); element.removeAttribute(FLAG); }
+            return;
+        }
+        if (element.hasAttribute(FLAG) || looksPlayed(element)) {
+            element.style.setProperty('background', wanted, 'important');
+            element.setAttribute(FLAG, wanted);
+            painted++;
+        }
+    });
+    // Une seule fois par lancement : ce que la barre contient, pour comprendre un échec éventuel.
+    if (!reported && wanted) {
+        reported = true;
+        console.info(`TizenTube barre : ${painted} élément(s) recolorié(s). ${describeBar(bar)}`);
+    }
 }
 
 let style = null;
@@ -55,6 +103,7 @@ function applyStyle() {
         (document.head || document.body).appendChild(style);
     }
     style.textContent = barStyle();
+    recolorBar();
 }
 
 function formatTime(date) {
@@ -127,4 +176,4 @@ new MutationObserver(() => {
     updateEndTime();
     window.requestAnimationFrame(updateEndTime);
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hybridnavfocusable'] });
-setInterval(updateEndTime, 250);
+setInterval(() => { updateEndTime(); recolorBar(); }, 250);
