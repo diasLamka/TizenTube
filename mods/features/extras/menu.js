@@ -21,6 +21,7 @@ import { toolActions } from './toolMenus.js';
 import { SEEK_CHOICES, seekLabel, isLooping, toggleLoop, restartVideo } from './playback.js';
 import { applyOriginalAudio } from './originalAudio.js';
 import { commentLinksOf } from './commentLinks.js';
+import { innerTubeRequest } from '../../utils/innerTubeCalls.js';
 import { currentVideo, onWatchPage } from './player.js';
 import { backupParts, fetchBackup, applyBackup, BACKUP_REPOSITORY, BACKUP_BRANCH, BACKUP_FILE } from './backup.js';
 
@@ -90,14 +91,50 @@ function currentCommentLinks() {
     return onWatchPage() ? commentLinksOf(currentVideo().id) : [];
 }
 
+// Titre d'une vidéo ou d'une playlist, lu dans la réponse de l'API (texte simple, runs ou vue).
+function textOf(value) {
+    if (!value) return null;
+    if (typeof value === 'string') return value;
+    if (typeof value.simpleText === 'string') return value.simpleText;
+    if (value.runs && value.runs.length) return value.runs.map((run) => run.text).join('');
+    return typeof value.content === 'string' ? value.content : null;
+}
+
+function findTitle(node, containers, depth) {
+    if (!node || typeof node !== 'object' || depth > 30) return null;
+    for (const key of Object.keys(node)) {
+        if (containers.indexOf(key) !== -1 && node[key] && textOf(node[key].title)) return textOf(node[key].title);
+    }
+    for (const key of Object.keys(node)) {
+        const found = findTitle(node[key], containers, depth + 1);
+        if (found) return found;
+    }
+    return null;
+}
+
+const linkTitles = {};
+
+function linkTitle(link) {
+    const key = link.videoId ? `v:${link.videoId}` : `l:${link.playlistId}`;
+    if (linkTitles[key] !== undefined) return Promise.resolve(linkTitles[key]);
+    const request = link.videoId
+        ? innerTubeRequest('/youtubei/v1/next', { videoId: link.videoId }).then((r) => findTitle(r, ['videoMetadataRenderer', 'videoPrimaryInfoRenderer', 'videoDetails'], 0))
+        : innerTubeRequest('/youtubei/v1/browse', { browseId: 'VL' + link.playlistId }).then((r) => findTitle(r, ['playlistHeaderRenderer', 'playlistHeaderViewModel', 'header', 'metadata'], 0));
+    const limit = new Promise((resolve) => setTimeout(() => resolve(null), 3500));
+    return Promise.race([request.then((title) => { linkTitles[key] = title; return title; }), limit]).catch(() => null);
+}
+
+// Une carte par lien, comme dans la description : le titre de la vidéo ou de la playlist, puis son type.
 function commentLinksMenu() {
     const links = currentCommentLinks();
     if (!links.length) return showToast(t('extras.links.title'), t('extras.links.none'));
-    show(t('extras.links.title'), t('extras.links.hint'), links.map((link) => button(
-        link.text.replace(/^https?:[/][/](www[.])?/i, ''), 'TTX_OPEN_LINK',
-        { videoId: link.videoId, playlistId: link.playlistId, startTime: link.startTime },
-        { close: true, subtitle: t(link.videoId ? (link.playlistId ? 'extras.links.videoInList' : 'extras.links.video') : 'extras.links.playlist'), icon: 'OPEN_IN_NEW' }
-    )), 'ttx-links', false);
+    Promise.all(links.map(linkTitle)).then((titles) => {
+        show(t('extras.links.title'), t('extras.links.hint'), links.map((link, i) => button(
+            titles[i] || link.text.replace(/^https?:[/][/](www[.])?/i, ''), 'TTX_OPEN_LINK',
+            { videoId: link.videoId, playlistId: link.playlistId, startTime: link.startTime },
+            { close: true, subtitle: t(link.videoId ? (link.playlistId ? 'extras.links.videoInList' : 'extras.links.video') : 'extras.links.playlist'), icon: 'OPEN_IN_NEW' }
+        )), 'ttx-links', false);
+    });
 }
 
 function openLink(link) {

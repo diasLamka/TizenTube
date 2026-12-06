@@ -129,7 +129,17 @@ function sendFeedbackToken(feedbackToken) {
     });
 }
 
+// Requête générique à l'API YouTube par le client de l'app (même voie que les appels ci-dessus).
+function innerTubeRequest(path, payload) {
+    const mappings = Object.values(window._yttv).find(a => a && a.mappings);
+    const KabukiInnerTubeClient = mappings.get('KabukiInnerTubeClient');
+    return new Promise((resolve, reject) => {
+        KabukiInnerTubeClient.fetch({ path, payload }).subscribe(resolve, reject);
+    });
+}
+
 export {
+    innerTubeRequest,
     requestNextAndNavigateChannel,
     getGuide,
     findFeedbackToken,
