@@ -148,11 +148,12 @@ const reportedShapes = [];
 // Appelée sur chaque réponse analysée : ne fait rien tant qu'il n'y a ni commentaires ni adresse YouTube dans du texte.
 let toolbarReported = false;
 
-// Premier objet qui porte une clé « like » (j'aime) : sa position et ses clés voisines.
+// Premier objet qui porte le texte d'un commentaire (contentText) : sa position et toutes ses clés
+// (les boutons du commentaire s'y trouvent aussi).
 function locateKey(node, path, depth) {
     if (depth > 40 || node === null || typeof node !== 'object') return null;
     const keys = Object.keys(node);
-    if (!Array.isArray(node) && keys.some((key) => /^(like|dislike|report)/i.test(key))) return { path, siblings: keys };
+    if (!Array.isArray(node) && node.contentText) return { path, siblings: keys };
     for (let i = 0; i < keys.length; i++) {
         const found = locateKey(node[keys[i]], Array.isArray(node) ? `${path}[]` : `${path}.${keys[i]}`, depth + 1);
         if (found) return found;
@@ -170,7 +171,7 @@ export function linkComments(response, text, report) {
     if (commented && report && !toolbarReported) {
         // Où se trouve la rangée de boutons d'un commentaire (j'aime, je n'aime pas, signaler) : pour y ajouter « Lire le lien ».
         const bar = locateKey(response, '', 0);
-        if (bar) { toolbarReported = true; report(`boutons : ...${bar.path.slice(-110)} | ${bar.siblings.join(',')}`.slice(0, 300)); }
+        if (bar) { toolbarReported = true; report(`commentaire : ...${bar.path.slice(-60)} | ${bar.siblings.join(',')}`.slice(0, 300)); }
     }
     if (stats.added) console.info(`TizenTube : ${stats.added} lien(s) de vidéo ajouté(s) dans ${stats.seen} commentaire(s).`);
     else if (report && reportedShapes.length < 4) {
