@@ -47,7 +47,6 @@ function videoSettingsEntries() {
             actionCommands('ENTER_PIP', { signalAction: { signal: 'POPUP_BACK' } })),
         extras.restart,
         extras.undo,
-        extras.links,
         extras.bookmarks,
         extras.sleep,
         extras.zoom,
