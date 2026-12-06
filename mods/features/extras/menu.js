@@ -20,6 +20,8 @@ import { libraryActions, durationLabel } from './libraryMenus.js';
 import { toolActions } from './toolMenus.js';
 import { SEEK_CHOICES, seekLabel, isLooping, toggleLoop, restartVideo } from './playback.js';
 import { applyOriginalAudio } from './originalAudio.js';
+import { commentLinksOf } from './commentLinks.js';
+import { currentVideo, onWatchPage } from './player.js';
 import { backupParts, fetchBackup, applyBackup, BACKUP_REPOSITORY, BACKUP_BRANCH, BACKUP_FILE } from './backup.js';
 
 const DEFAULT_SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -81,6 +83,33 @@ export function settingsEntries(group) {
         ]
     };
     return groups[group] ? groups[group]() : [];
+}
+
+// Liens YouTube trouvés dans les commentaires de la vidéo regardée : un bouton par lien.
+function currentCommentLinks() {
+    return onWatchPage() ? commentLinksOf(currentVideo().id) : [];
+}
+
+function commentLinksMenu() {
+    const links = currentCommentLinks();
+    if (!links.length) return showToast(t('extras.links.title'), t('extras.links.none'));
+    show(t('extras.links.title'), t('extras.links.hint'), links.map((link) => button(
+        link.text.replace(/^https?:[/][/](www[.])?/i, ''), 'TTX_OPEN_LINK',
+        { videoId: link.videoId, playlistId: link.playlistId, startTime: link.startTime },
+        { close: true, subtitle: t(link.videoId ? (link.playlistId ? 'extras.links.videoInList' : 'extras.links.video') : 'extras.links.playlist'), icon: 'OPEN_IN_NEW' }
+    )), 'ttx-links', false);
+}
+
+function openLink(link) {
+    if (!link) return;
+    if (link.videoId) {
+        const watchEndpoint = { videoId: link.videoId };
+        if (link.playlistId) watchEndpoint.playlistId = link.playlistId;
+        if (link.startTime > 0) watchEndpoint.startTimeSeconds = link.startTime;
+        resolveCommand({ watchEndpoint });
+    } else {
+        resolveCommand({ browseEndpoint: { browseId: 'VL' + link.playlistId } });
+    }
 }
 
 function checkbox(title, key, action, subtitle) {
@@ -203,6 +232,8 @@ const actions = {
     ...libraryActions,
     ...toolActions,
     TTX_MENU: () => mainMenu(false),
+    TTX_COMMENT_LINKS: () => commentLinksMenu(),
+    TTX_OPEN_LINK: (link) => openLink(link),
     TTX_UNDO_JUMP: () => undoJump(),
     TTX_REWIND_MENU: () => choiceMenu(t('extras.jumps.rewind'), t('extras.jumps.rewindHint'), REWIND_CHOICES, configRead('rewindAfterPause'), rewindLabel, 'TTX_SET_REWIND', 'ttx-rewind', 'REPLAY'),
     TTX_SET_REWIND: (seconds) => { configWrite('rewindAfterPause', Number(seconds)); playbackMenu(true, 5); },
@@ -268,6 +299,7 @@ export function extrasAction(action, parameters) {
 // Entrées ajoutées aux réglages de la vidéo en cours ; resolveCommand.js les range par importance.
 export function playerMenuButtons() {
     return {
+        links: currentCommentLinks().length ? button(t('extras.links.title'), 'TTX_COMMENT_LINKS', undefined, { subtitle: String(currentCommentLinks().length), icon: 'OPEN_IN_NEW' }) : null,
         loop: button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'REPLAY', state: checkState(isLooping()) }),
         restart: button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
         undo: button(t('extras.jumps.undo'), 'TTX_UNDO_JUMP', undefined, { close: true, icon: 'REPLAY' }),

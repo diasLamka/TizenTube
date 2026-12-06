@@ -346,6 +346,14 @@
             "warning": "Playback pauses in one minute.",
             "done": "Playback paused."
         },
+        "links": {
+            "title": "Comment links",
+            "hint": "YouTube links found in the loaded comments",
+            "none": "No YouTube link in the loaded comments (open the comments first).",
+            "video": "Video",
+            "videoInList": "Video in a playlist",
+            "playlist": "Playlist"
+        },
         "bar": {
             "shade": "Shade behind the controls",
             "restartButton": "\"Start over\" button",

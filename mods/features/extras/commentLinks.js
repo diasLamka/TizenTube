@@ -111,95 +111,59 @@ function visit(node, stats, depth) {
 }
 
 const MARKERS = ['commentEntityPayload', 'commentRenderer', 'commentThreadRenderer', 'commentViewModel', 'commentsEntryPoint'];
-// YouTube écrit « = » en = et « / » en \/ dans ses réponses : on ne cherche que le début des adresses.
-const URL_HINTS = ['youtube.com/playlist', 'youtube.com/watch', 'youtu.be/', 'youtube.com/shorts', 'youtube.com\\/playlist', 'youtube.com\\/watch', 'youtu.be\\/', 'youtube.com\\/shorts'];
 
-// Chemin du premier texte qui contient une adresse YouTube (pour comprendre une forme de réponse inconnue).
-function locate(node, path, depth) {
-    if (depth > 40 || node === null || typeof node !== 'object') return null;
-    const keys = Object.keys(node);
-    for (let i = 0; i < keys.length; i++) {
-        const value = node[keys[i]];
-        const here = Array.isArray(node) ? `${path}[]` : `${path}.${keys[i]}`;
-        if (typeof value === 'string' && findVideoLinks(value).length) return { path: here, siblings: Array.isArray(node) ? [] : keys };
-        const found = locate(value, here, depth + 1);
-        if (found) return found;
-    }
-    return null;
-}
+// Les liens de vidéos et de playlists trouvés dans les commentaires, par vidéo. Le texte d'un commentaire
+// n'est pas sélectionnable à la télécommande : ils sont proposés dans un menu (voir menu.js).
+const found = {};
 
-// Chemin du texte le plus long de la réponse : à défaut de lien, c'est là que se trouve un commentaire.
-function longestText(node, path, depth, best) {
-    if (depth > 40 || node === null || typeof node !== 'object') return best;
-    const keys = Object.keys(node);
-    keys.forEach((key) => {
+function collect(node, videoId, depth, out) {
+    if (depth > 40 || node === null || typeof node !== 'object') return;
+    Object.keys(node).forEach((key) => {
         const value = node[key];
-        const here = Array.isArray(node) ? `${path}[]` : `${path}.${key}`;
-        if (typeof value === 'string' && value.length > 20 && value.length < 2000 && !/^https?:/.test(value) && (!best.path || value.length > best.length)) {
-            best.path = here; best.length = value.length; best.siblings = Array.isArray(node) ? [] : keys;
-        }
-        longestText(value, here, depth + 1, best);
+        if (typeof value === 'string') {
+            if (value.indexOf('youtu') === -1) return;
+            findVideoLinks(value).forEach((link) => {
+                const id = `${link.videoId || ''}|${link.playlistId || ''}|${link.startTime}`;
+                if (!found[videoId].some((known) => known.id === id)) {
+                    const text = value.substr(link.start, link.length);
+                    found[videoId].push(Object.assign({ id, text }, link));
+                    out.added++;
+                }
+            });
+        } else collect(value, videoId, depth + 1, out);
     });
-    return best;
 }
 
-const reportedShapes = [];
-
-// Appelée sur chaque réponse analysée : ne fait rien tant qu'il n'y a ni commentaires ni adresse YouTube dans du texte.
-let toolbarReported = false;
-
-// Premier objet qui porte le texte d'un commentaire (contentText) : sa position et toutes ses clés
-// (les boutons du commentaire s'y trouvent aussi).
-function locateKey(node, path, depth) {
-    if (depth > 40 || node === null || typeof node !== 'object') return null;
-    const keys = Object.keys(node);
-    if (!Array.isArray(node) && node.contentText) return { path, siblings: keys };
-    for (let i = 0; i < keys.length; i++) {
-        const found = locateKey(node[keys[i]], Array.isArray(node) ? `${path}[]` : `${path}.${keys[i]}`, depth + 1);
-        if (found) return found;
-    }
-    return null;
+export function commentLinksOf(videoId) {
+    return (found[videoId] || []).slice();
 }
 
-export function linkComments(response, text, report) {
-    if (typeof text !== 'string') return response;
-    const commented = MARKERS.some((marker) => text.indexOf(marker) !== -1);
-    const hinted = URL_HINTS.some((hint) => text.indexOf(hint) !== -1);
-    if (!commented && !hinted) return response;
-    const stats = { seen: 0, added: 0 };
-    if (commented) visit(response, stats, 0);
-    if (commented && report && !toolbarReported) {
-        // Où se trouve la rangée de boutons d'un commentaire (j'aime, je n'aime pas, signaler) : pour y ajouter « Lire le lien ».
-        const bar = locateKey(response, '', 0);
-        if (bar) { toolbarReported = true; report(`commentaire : ...${bar.path.slice(-60)} | ${bar.siblings.join(',')}`.slice(0, 300)); }
-    }
-    if (stats.added) console.info(`TizenTube : ${stats.added} lien(s) de vidéo ajouté(s) dans ${stats.seen} commentaire(s).`);
-    else if (report && reportedShapes.length < 4) {
-        // Rien n'a été lié : on dit à l'écran où se trouve le texte, pour adapter le code à la vraie forme.
-        const where = locate(response, '', 0) || (commented ? (() => { const best = longestText(response, '', 0, { path: '', length: 0, siblings: [] }); return { path: `(sans lien) ${best.path}`, siblings: best.siblings }; })() : null);
-        if (where && reportedShapes.indexOf(where.path) === -1) {
-            reportedShapes.push(where.path);
-            report(`${commented ? 'commentaire' : 'autre'} : ${where.path} | ${where.siblings.join(',')}`.slice(0, 300));
-        }
+// Appelée sur chaque réponse analysée : ne fait rien tant que ce n'est pas une réponse de commentaires.
+// `videoId` : identifiant de la vidéo regardée (valeur ou fonction) ; `report` : message à l'écran.
+export function linkComments(response, text, report, videoId) {
+    if (typeof text !== 'string' || !MARKERS.some((marker) => text.indexOf(marker) !== -1)) return response;
+    visit(response, { seen: 0, added: 0 }, 0);
+    const id = typeof videoId === 'function' ? videoId() : videoId;
+    if (id) {
+        found[id] = found[id] || [];
+        const before = found[id].length;
+        const out = { added: 0 };
+        collect(response, id, 0, out);
+        if (out.added && !before && report) report(`${found[id].length} lien(s) YouTube dans les commentaires : réglages de la vidéo, « Liens des commentaires ».`);
     }
     return response;
 }
 
 // Réponses lues par fetch().json() : elles ne passent pas par JSON.parse. On les écoute aussi, pour les
-// seules requêtes de l'API YouTube, et on dit une fois à l'écran que cette voie est utilisée.
-let announced = false;
-
-export function watchResponses(report) {
+// seules requêtes de l'API YouTube.
+export function watchResponses(report, videoId) {
     if (typeof Response === 'undefined' || !Response.prototype || typeof Response.prototype.json !== 'function') return;
     const original = Response.prototype.json;
     Response.prototype.json = function () {
         const url = this.url || '';
         return original.apply(this, arguments).then((data) => {
             if (url.indexOf('/youtubei/') !== -1) {
-                try {
-                    if (!announced && report) { announced = true; report('réponses lues par json()'); }
-                    linkComments(data, JSON.stringify(data), report);
-                } catch (error) { /* sans gravité : la réponse est rendue telle quelle */ }
+                try { linkComments(data, JSON.stringify(data), report, videoId); } catch (error) { /* la réponse est rendue telle quelle */ }
             }
             return data;
         });
