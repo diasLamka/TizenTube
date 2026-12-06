@@ -376,7 +376,10 @@
                 "thick": "Thick",
                 "thicker": "Extra thick"
             },
-            "bookmarkButton": "“Bookmark” button"
+            "bookmarkButton": "“Bookmark” button",
+            "loopButton": "“Repeat this video” button",
+            "sleepButton": "“Sleep timer” button",
+            "zoomButton": "“Zoom” button"
         },
         "playback": {
             "title": "Playback",
