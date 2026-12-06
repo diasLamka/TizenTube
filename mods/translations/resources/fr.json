@@ -349,6 +349,14 @@
             "warning": "La lecture s'arrête dans une minute.",
             "done": "Lecture mise en pause."
         },
+        "links": {
+            "title": "Liens des commentaires",
+            "hint": "Liens YouTube trouvés dans les commentaires chargés",
+            "none": "Aucun lien YouTube dans les commentaires chargés (ouvre d'abord les commentaires).",
+            "video": "Vidéo",
+            "videoInList": "Vidéo dans une playlist",
+            "playlist": "Playlist"
+        },
         "bar": {
             "shade": "Voile sous les commandes",
             "restartButton": "Bouton « Reprendre depuis le début »",

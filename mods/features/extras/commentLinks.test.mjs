@@ -1,7 +1,7 @@
 // node --test mods/features/extras/commentLinks.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findVideoLinks, linkComments } from './commentLinks.js';
+import { findVideoLinks, linkComments, commentLinksOf } from './commentLinks.js';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -76,13 +76,6 @@ test('video dans une playlist : la liste est conservee dans le point d arrivee',
     assert.equal(link.playlistId, 'PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL');
 });
 
-test('forme inconnue : signalee, rien de modifie', () => {
-    let said = null;
-    const response = { commentThreadRenderer: { texte: `https://youtu.be/${ID}` } };
-    linkComments(response, '"commentThreadRenderer"', (message) => { said = message; });
-    assert.match(said, /commentaire : \.commentThreadRenderer\.texte/);
-});
-
 test('un run lie a une simple adresse (redirection) recoit la lecture de la playlist', () => {
     const url = 'https://www.youtube.com/playlist?list=PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL';
     const response = { contentText: { runs: [
@@ -95,4 +88,17 @@ test('un run lie a une simple adresse (redirection) recoit la lecture de la play
     assert.equal(runs[1].navigationEndpoint.browseEndpoint.browseId, 'VLPLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL');
     assert.equal(runs[1].navigationEndpoint.urlEndpoint, undefined);
     assert.ok(runs[2].navigationEndpoint.urlEndpoint);
+});
+
+test('les liens des commentaires sont retenus par video, sans doublon, avec un message une fois', () => {
+    const said = [];
+    const url = 'https://www.youtube.com/playlist?list=PLk280nmxFVb4CQJ6vT9B0N92Y_Eug4gTL';
+    const make = () => ({ commentThreadRenderer: { texte: `film ${url} et https://youtu.be/${ID}?t=30` } });
+    linkComments(make(), '"commentThreadRenderer"', (message) => said.push(message), 'video-A');
+    linkComments(make(), '"commentThreadRenderer"', (message) => said.push(message), 'video-A');
+    assert.equal(commentLinksOf('video-A').length, 2);
+    assert.equal(commentLinksOf('video-B').length, 0);
+    assert.equal(said.length, 1);
+    const video = commentLinksOf('video-A').find((link) => link.videoId);
+    assert.equal(video.startTime, 30);
 });

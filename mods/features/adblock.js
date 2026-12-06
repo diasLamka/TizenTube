@@ -6,7 +6,7 @@ import { findFeedbackToken } from '../utils/innerTubeCalls.js';
 import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
-import { rememberChannel } from './extras/player.js';
+import { rememberChannel, currentVideo } from './extras/player.js';
 import { linkComments, watchResponses } from './extras/commentLinks.js';
 
 /**
@@ -22,7 +22,7 @@ const origParse = JSON.parse;
 JSON.parse = function () {
   const r = origParse.apply(this, arguments);
   try {
-    linkComments(r, arguments[0], (message) => showToast('TizenTube', message));
+    linkComments(r, arguments[0], (message) => showToast('TizenTube', message), () => currentVideo().id);
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
 
@@ -347,7 +347,7 @@ JSON.stringify = function (value, replacer, space) {
 
 window.JSON.stringify = JSON.stringify;
 
-watchResponses((message) => showToast('TizenTube', message));
+watchResponses((message) => showToast('TizenTube', message), () => currentVideo().id);
 
 // Patch JSON.parse to use the custom one
 window.JSON.parse = JSON.parse;
