@@ -122,6 +122,21 @@ function locate(node, path, depth) {
     return null;
 }
 
+// Chemin du texte le plus long de la réponse : à défaut de lien, c'est là que se trouve un commentaire.
+function longestText(node, path, depth, best) {
+    if (depth > 40 || node === null || typeof node !== 'object') return best;
+    const keys = Object.keys(node);
+    keys.forEach((key) => {
+        const value = node[key];
+        const here = Array.isArray(node) ? `${path}[]` : `${path}.${key}`;
+        if (typeof value === 'string' && value.length > 20 && value.length < 2000 && !/^https?:/.test(value) && (!best.path || value.length > best.length)) {
+            best.path = here; best.length = value.length; best.siblings = Array.isArray(node) ? [] : keys;
+        }
+        longestText(value, here, depth + 1, best);
+    });
+    return best;
+}
+
 const reportedShapes = [];
 
 // Appelée sur chaque réponse analysée : ne fait rien tant qu'il n'y a ni commentaires ni adresse YouTube dans du texte.
@@ -135,7 +150,7 @@ export function linkComments(response, text, report) {
     if (stats.added) console.info(`TizenTube : ${stats.added} lien(s) de vidéo ajouté(s) dans ${stats.seen} commentaire(s).`);
     else if (report && reportedShapes.length < 4) {
         // Rien n'a été lié : on dit à l'écran où se trouve le texte, pour adapter le code à la vraie forme.
-        const where = locate(response, '', 0) || (commented ? { path: '(aucun texte avec lien)', siblings: Object.keys(response || {}) } : null);
+        const where = locate(response, '', 0) || (commented ? (() => { const best = longestText(response, '', 0, { path: '', length: 0, siblings: [] }); return { path: `(sans lien) ${best.path}`, siblings: best.siblings }; })() : null);
         if (where && reportedShapes.indexOf(where.path) === -1) {
             reportedShapes.push(where.path);
             report(`${commented ? 'commentaire' : 'autre'} : ${where.path} | ${where.siblings.join(',')}`.slice(0, 300));
