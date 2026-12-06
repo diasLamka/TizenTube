@@ -143,3 +143,24 @@ export function linkComments(response, text, report) {
     }
     return response;
 }
+
+// Réponses lues par fetch().json() : elles ne passent pas par JSON.parse. On les écoute aussi, pour les
+// seules requêtes de l'API YouTube, et on dit une fois à l'écran que cette voie est utilisée.
+let announced = false;
+
+export function watchResponses(report) {
+    if (typeof Response === 'undefined' || !Response.prototype || typeof Response.prototype.json !== 'function') return;
+    const original = Response.prototype.json;
+    Response.prototype.json = function () {
+        const url = this.url || '';
+        return original.apply(this, arguments).then((data) => {
+            if (url.indexOf('/youtubei/') !== -1) {
+                try {
+                    if (!announced && report) { announced = true; report('réponses lues par json()'); }
+                    linkComments(data, JSON.stringify(data), report);
+                } catch (error) { /* sans gravité : la réponse est rendue telle quelle */ }
+            }
+            return data;
+        });
+    };
+}
