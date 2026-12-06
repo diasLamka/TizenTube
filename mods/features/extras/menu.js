@@ -20,7 +20,7 @@ import { libraryActions, durationLabel } from './libraryMenus.js';
 import { toolActions } from './toolMenus.js';
 import { SEEK_CHOICES, seekLabel, isLooping, toggleLoop, restartVideo } from './playback.js';
 import { applyOriginalAudio } from './originalAudio.js';
-import { commentLinksOf, rememberTitle, titleKey } from './commentLinks.js';
+import { commentLinksOf, rememberTitle, titleKey, setTitleFetcher } from './commentLinks.js';
 import { innerTubeRequest } from '../../utils/innerTubeCalls.js';
 import { currentVideo, onWatchPage } from './player.js';
 import { backupParts, fetchBackup, applyBackup, BACKUP_REPOSITORY, BACKUP_BRANCH, BACKUP_FILE } from './backup.js';
@@ -136,6 +136,8 @@ function linkTitle(link) {
     const limit = new Promise((resolve) => setTimeout(() => resolve(null), 3500));
     return Promise.race([request.then((title) => { linkTitles[key] = title; rememberTitle(titleKey(link), title); return title; }), limit]).catch(() => null);
 }
+
+setTitleFetcher(linkTitle);
 
 // Une carte par lien, comme dans la description : le titre de la vidéo ou de la playlist, puis son type.
 function commentLinksMenu() {
