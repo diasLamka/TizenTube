@@ -22,7 +22,7 @@ const origParse = JSON.parse;
 JSON.parse = function () {
   const r = origParse.apply(this, arguments);
   try {
-    linkComments(r, arguments[0]);
+    linkComments(r, arguments[0], (message) => showToast('TizenTube', message));
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
 

@@ -1,13 +1,14 @@
-// Liens de vidéos YouTube cliquables dans les commentaires (comme dans la description).
+// Liens de vidéos et de playlists YouTube cliquables dans les commentaires (comme dans la description).
 //
 // Les réponses de commentaires contiennent le texte brut ; la description, elle, vient avec des
 // « runs » qui portent un point d'arrivée. On ajoute ce point d'arrivée (lecture de la vidéo dans
-// l'app) aux adresses youtube.com/watch, youtu.be, shorts, live et embed.
+// l'app) aux adresses youtube.com/watch, youtu.be, shorts, live, embed et youtube.com/playlist.
 // Deux formes de réponse sont gérées :
 //   - contentText.runs                                        (commentRenderer)
 //   - commentEntityPayload.properties.content.commandRuns     (commentViewModel)
 
 const VIDEO_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com\/(?:watch\?[^\s<>"]*?\bv=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])[^\s<>"]*/gi;
+const PLAYLIST_URL = /(?<![\w/.@-])(?:https?:\/\/)?(?:www\.|m\.|music\.)?youtube\.com\/playlist\?[^\s<>"]*?\blist=([\w-]{13,})[^\s<>"]*/gi;
 const TRAILING = /[.,;:!?)\]}»"'’”]+$/;
 
 // « 90 », « 90s », « 1m30s », « 1h2m3s » -> secondes.
@@ -18,22 +19,36 @@ function seconds(value) {
     return parts ? (Number(parts[1] || 0) * 3600 + Number(parts[2] || 0) * 60 + Number(parts[3] || 0)) : 0;
 }
 
-// Les adresses de vidéos d'un texte : { start, length, videoId, startTime }.
+// Les adresses d'un texte : { start, length, videoId?, playlistId?, startTime }.
 export function findVideoLinks(text) {
     const links = [];
     if (typeof text !== 'string') return links;
-    VIDEO_URL.lastIndex = 0;
-    let match;
-    while ((match = VIDEO_URL.exec(text)) !== null) {
-        const raw = match[0].replace(TRAILING, '');
-        const time = /[?&#](?:t|start)=([0-9hms]+)/i.exec(raw);
-        links.push({ start: match.index, length: raw.length, videoId: match[1], startTime: seconds(time && time[1]) });
-    }
-    return links;
+    [VIDEO_URL, PLAYLIST_URL].forEach((pattern) => {
+        pattern.lastIndex = 0;
+        let match;
+        while ((match = pattern.exec(text)) !== null) {
+            const raw = match[0].replace(TRAILING, '');
+            const time = /[?&#](?:t|start)=([0-9hms]+)/i.exec(raw);
+            const list = /[?&]list=([\w-]{13,})/i.exec(raw);
+            const link = { start: match.index, length: raw.length, startTime: seconds(time && time[1]) };
+            if (pattern === VIDEO_URL) { link.videoId = match[1]; if (list) link.playlistId = list[1]; }
+            else link.playlistId = match[1];
+            links.push(link);
+        }
+    });
+    return links.sort((a, b) => a.start - b.start);
 }
 
 function endpoint(link) {
+    if (!link.videoId) {
+        // Playlist seule : on ouvre la playlist (identifiant de page « VL » + liste).
+        return {
+            commandMetadata: { webCommandMetadata: { url: `/playlist?list=${link.playlistId}`, webPageType: 'WEB_PAGE_TYPE_PLAYLIST', rootVe: 5754 } },
+            browseEndpoint: { browseId: `VL${link.playlistId}` }
+        };
+    }
     const watchEndpoint = { videoId: link.videoId, nofollow: true };
+    if (link.playlistId) watchEndpoint.playlistId = link.playlistId;
     if (link.startTime > 0) watchEndpoint.startTimeSeconds = link.startTime;
     return {
         commandMetadata: { webCommandMetadata: { url: `/watch?v=${link.videoId}`, webPageType: 'WEB_PAGE_TYPE_WATCH', rootVe: 3832 } },
@@ -92,11 +107,11 @@ function visit(node, stats, depth) {
 const MARKERS = ['commentEntityPayload', '"commentRenderer"', '"commentThreadRenderer"'];
 
 // Appelée sur chaque réponse analysée : ne fait rien tant que ce n'est pas une réponse de commentaires.
-export function linkComments(response, text) {
+export function linkComments(response, text, report) {
     if (typeof text !== 'string' || !MARKERS.some((marker) => text.indexOf(marker) !== -1)) return response;
     const stats = { seen: 0, added: 0 };
     visit(response, stats, 0);
     if (stats.added) console.info(`TizenTube : ${stats.added} lien(s) de vidéo ajouté(s) dans ${stats.seen} commentaire(s).`);
-    else if (!stats.seen) console.warn('TizenTube : réponse de commentaires dans une forme inconnue, aucun lien ajouté.');
+    else if (!stats.seen && report) report('Commentaires : forme inconnue, liens non ajoutés.');
     return response;
 }
