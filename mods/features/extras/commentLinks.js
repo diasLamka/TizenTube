@@ -93,7 +93,11 @@ function linkCommandRuns(content) {
 
 // Titres déjà connus (voir menu.js), pour nommer les cartes.
 const knownTitles = {};
-export function rememberTitle(key, title) { if (title) knownTitles[key] = title; }
+const knownThumbs = {};
+export function rememberTitle(key, title, thumb) {
+    if (title) knownTitles[key] = title;
+    if (thumb) knownThumbs[key] = thumb;
+}
 
 // Recherche des titres (fournie par menu.js) : lancée dès qu'un lien est repéré, pour qu'il soit connu à l'ouverture des commentaires.
 let titleFetcher = null;
@@ -123,15 +127,19 @@ function linksIn(node, depth, out) {
 // Carte « lien » : même forme que les boutons des menus (compactLinkRenderer), ouvrant la vidéo ou la playlist.
 function card(link) {
     const label = knownTitles[titleKey(link)] || link.text.replace(/^https?:[/][/](www[.])?/i, '');
-    return {
+    const result = {
         ttxLinkCard: true,
         compactLinkRenderer: {
             serviceEndpoint: { commandExecutorCommand: { commands: [{ customAction: { action: 'TTX_OPEN_LINK', parameters: { videoId: link.videoId, playlistId: link.playlistId, startTime: link.startTime } } }] } },
             title: { simpleText: label },
-            subtitle: { simpleText: link.videoId ? (link.playlistId ? 'Vidéo dans une playlist' : 'Vidéo YouTube') : 'Playlist YouTube' },
-            icon: { iconType: 'OPEN_IN_NEW' }
+            subtitle: { simpleText: link.videoId ? (link.playlistId ? 'Vidéo dans une playlist' : 'Vidéo YouTube') : 'Playlist YouTube' }
         }
     };
+    // Image de la vidéo (miniature connue d'avance) ou de la playlist (lue avec son titre) ; à défaut, une icône.
+    const picture = link.videoId ? `https://i.ytimg.com/vi/${link.videoId}/mqdefault.jpg` : knownThumbs[titleKey(link)];
+    if (picture) result.compactLinkRenderer.thumbnail = { thumbnails: [{ url: picture, width: 320, height: 180 }] };
+    else result.compactLinkRenderer.icon = { iconType: 'OPEN_IN_NEW' };
+    return result;
 }
 
 // Remplace, dans le texte du commentaire, chaque adresse par « ▶ titre » (ou son type tant que le titre est inconnu).
