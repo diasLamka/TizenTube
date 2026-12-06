@@ -91,10 +91,63 @@ function linkCommandRuns(content) {
     return fresh.length;
 }
 
+// Titres déjà connus (voir menu.js), pour nommer les cartes.
+const knownTitles = {};
+export function rememberTitle(key, title) { if (title) knownTitles[key] = title; }
+export const titleKey = (link) => (link.videoId ? `v:${link.videoId}` : `l:${link.playlistId}`);
+
+// Texte des liens d'un élément de liste (un commentaire), sans doublon.
+function linksIn(node, depth, out) {
+    if (depth > 40 || node === null || typeof node !== 'object') return;
+    Object.keys(node).forEach((key) => {
+        const value = node[key];
+        if (typeof value === 'string') {
+            if (value.indexOf('youtu') === -1) return;
+            findVideoLinks(value).forEach((link) => {
+                if (!out.some((known) => known.videoId === link.videoId && known.playlistId === link.playlistId && known.startTime === link.startTime)) {
+                    out.push(Object.assign({ text: value.substr(link.start, link.length) }, link));
+                }
+            });
+        } else linksIn(value, depth + 1, out);
+    });
+}
+
+// Carte « lien » : même forme que les boutons des menus (compactLinkRenderer), ouvrant la vidéo ou la playlist.
+function card(link) {
+    const label = knownTitles[titleKey(link)] || link.text.replace(/^https?:[/][/](www[.])?/i, '');
+    return {
+        ttxLinkCard: true,
+        compactLinkRenderer: {
+            serviceEndpoint: { commandExecutorCommand: { commands: [{ customAction: { action: 'TTX_OPEN_LINK', parameters: { videoId: link.videoId, playlistId: link.playlistId, startTime: link.startTime } } }] } },
+            title: { simpleText: label },
+            subtitle: { simpleText: link.videoId ? (link.playlistId ? 'Vidéo dans une playlist' : 'Vidéo YouTube') : 'Playlist YouTube' },
+            icon: { iconType: 'OPEN_IN_NEW' }
+        }
+    };
+}
+
+function cardsOf(item) {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || item.ttxLinkCard) return [];
+    if (!Object.keys(item).some((key) => /^comment/i.test(key))) return [];
+    const links = [];
+    linksIn(item, 0, links);
+    return links.map(card);
+}
+
 function visit(node, stats, depth) {
     if (!node || typeof node !== 'object' || depth > 40) return;
     if (Array.isArray(node)) {
-        node.forEach((child) => visit(child, stats, depth + 1));
+        for (let i = 0; i < node.length; i++) {
+            visit(node[i], stats, depth + 1);
+            // Sous un commentaire qui contient des liens YouTube : une carte par lien, comme dans la description.
+            // (déjà fait si la carte suit : une réponse peut être analysée deux fois)
+            const cards = node[i + 1] && node[i + 1].ttxLinkCard ? [] : cardsOf(node[i]);
+            if (cards.length) {
+                node.splice(i + 1, 0, ...cards);
+                i += cards.length;
+                stats.cards = (stats.cards || 0) + cards.length;
+            }
+        }
         return;
     }
     if (node.contentText && Array.isArray(node.contentText.runs)) {

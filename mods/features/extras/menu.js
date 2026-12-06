@@ -20,7 +20,7 @@ import { libraryActions, durationLabel } from './libraryMenus.js';
 import { toolActions } from './toolMenus.js';
 import { SEEK_CHOICES, seekLabel, isLooping, toggleLoop, restartVideo } from './playback.js';
 import { applyOriginalAudio } from './originalAudio.js';
-import { commentLinksOf } from './commentLinks.js';
+import { commentLinksOf, rememberTitle, titleKey } from './commentLinks.js';
 import { innerTubeRequest } from '../../utils/innerTubeCalls.js';
 import { currentVideo, onWatchPage } from './player.js';
 import { backupParts, fetchBackup, applyBackup, BACKUP_REPOSITORY, BACKUP_BRANCH, BACKUP_FILE } from './backup.js';
@@ -134,7 +134,7 @@ function linkTitle(link) {
         ? innerTubeRequest('/youtubei/v1/next', { videoId: link.videoId }).then((r) => findTitle(r, ['videoMetadataRenderer', 'videoPrimaryInfoRenderer', 'videoDetails'], 0))
         : innerTubeRequest('/youtubei/v1/browse', { browseId: 'VL' + link.playlistId }).then((r) => findTitle(r, ['playlistHeaderRenderer', 'playlistHeaderViewModel', 'header', 'metadata'], 0) || anyTitle(r, 0));
     const limit = new Promise((resolve) => setTimeout(() => resolve(null), 3500));
-    return Promise.race([request.then((title) => { linkTitles[key] = title; return title; }), limit]).catch(() => null);
+    return Promise.race([request.then((title) => { linkTitles[key] = title; rememberTitle(titleKey(link), title); return title; }), limit]).catch(() => null);
 }
 
 // Une carte par lien, comme dans la description : le titre de la vidéo ou de la playlist, puis son type.
