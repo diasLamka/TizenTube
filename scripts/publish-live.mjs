@@ -1,15 +1,15 @@
 // Publie le script construit sur la branche `live`.
 //
-//   node scripts/publish-live.mjs                      construit et publie (userScript.js = chargeur)
-//   node scripts/publish-live.mjs --keep-userscript    etape de test : userScript.js reste le script complet
+//   node scripts/publish-live.mjs                      construit et publie
 //   node scripts/publish-live.mjs --dry-run            construit seulement (rien n'est publie)
 //   node scripts/publish-live.mjs --purge-only         purge et verifie sans rien publier
 //
 // Fichiers de la branche live :
 //   tizentube.js  le vrai script (construit depuis mods/)
 //   loader.js     le chargeur (loader/loader.js)
-//   userScript.js ce que l'APK telecharge sur jsDelivr@live : le chargeur, qui resout le dernier
-//                 commit de live puis charge tizentube.js a ce commit exact.
+//   userScript.js copie du script complet, pour les anciennes APK qui chargent jsDelivr@live (cache jusqu'a 12 h)
+// Les APK actuelles chargent loader.js fige a un commit (adresse jsDelivr @commit, jamais en cache perime) ;
+// le chargeur resout le dernier commit de live puis charge tizentube.js a ce commit exact.
 // jsDelivr garde l'adresse @live en cache jusqu'a 12 h (la purge ne suffit pas, constate) : la
 // verification se fait donc sur l'adresse epinglee au commit, qui est la seule fiable.
 import { execFileSync } from 'node:child_process';
@@ -23,7 +23,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
 const purgeOnly = args.has('--purge-only');
-const keepUserScript = args.has('--keep-userscript');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 function run(command, commandArgs, cwd = root) {
@@ -102,7 +101,7 @@ try {
     git('worktree', 'add', '--detach', work, 'origin/live');
     copyFileSync(built, join(work, 'tizentube.js'));
     copyFileSync(loader, join(work, 'loader.js'));
-    copyFileSync(keepUserScript ? built : loader, join(work, 'userScript.js'));
+    copyFileSync(built, join(work, 'userScript.js'));
     run('git', ['add', 'tizentube.js', 'loader.js', 'userScript.js'], work);
     if (!run('git', ['status', '--porcelain'], work)) {
         console.log('Rien de change par rapport a live : rien a publier.');
