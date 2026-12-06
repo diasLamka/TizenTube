@@ -6,6 +6,16 @@ import { ButtonRenderer, showToast } from "./ytUI.js";
 import { t } from 'i18next';
 import { isLooping } from '../features/extras/playback.js';
 
+// Diagnostic : les messages sont regroupés et affichés une fois, 20 s après le démarrage (l'interface est alors prête).
+const trace = (() => {
+    const lines = [];
+    let timer = null;
+    return (message) => {
+        lines.push(message);
+        if (!timer) timer = setTimeout(() => showToast('TizenTube', lines.join(' | ').slice(0, 300)), 20000);
+    };
+})();
+
 function applyPatches() {
     if (!window._yttv) return setTimeout(applyPatches, 250);
     // Pas d'attente d'une balise <video> : la barre du lecteur est construite avant elle, la première vidéo échapperait au patch.
@@ -19,17 +29,17 @@ function applyPatches() {
         if (applyPatches.tries === 60) {
             const candidates = Object.keys(window._yttv).filter((key) => typeof window._yttv[key] === 'function'
                 && /TRANSPORT_CONTROLS_BUTTON_TYPE|engagementActions/.test(window._yttv[key].toString()));
-            showToast('TizenTube', `lecteur : ${candidates.length} candidate(s) ${candidates.slice(0, 6).map((key) => key + ':' + window._yttv[key].toString().length).join(' ')}`.slice(0, 280));
+            trace(`introuvable, ${candidates.length} candidate(s) ${candidates.slice(0, 6).map((key) => key + ':' + window._yttv[key].toString().length).join(' ')}`);
         }
         setTimeout(applyPatches, 250);
         return;
     }
 
     const origMethod = window._yttv[methods[0]];
-    showToast('TizenTube', `lecteur : ${methods.length} point(s) d'accroche, patch ${configRead('enablePatchingVideoPlayer') ? 'actif' : 'désactivé'}`);
+    trace(`accroche=${methods.length} patch=${configRead('enablePatchingVideoPlayer') ? 'actif' : 'off'}`);
 
     function YtlrPlayerActionsContainer() {
-        showToast('TizenTube', 'lecteur : barre construite avec le patch');
+        trace('barre construite');
         const args = Array.prototype.slice.call(arguments);
         const isClass = /^class\s/.test(origMethod.toString());
 
@@ -110,7 +120,7 @@ function applyPatches() {
         const engagementActionButton = functions.find(func => func.rhs.includes('props.data.engagementActions')).left.split('.')[1];
 
         // Diagnostic : les boutons ajoutés n'apparaissent pas sur le lecteur ; on dit à l'écran ce qui est trouvé.
-        showToast('TizenTube', `boutons du lecteur : groupe=${settingActionGroup} actions=${engagementActionButton} type=${typeof inst[engagementActionButton]}`);
+        trace(`groupe=${settingActionGroup} actions=${engagementActionButton} type=${typeof inst[engagementActionButton]}`);
         if (typeof inst[engagementActionButton] === 'function') {
             const probed = inst[engagementActionButton];
             let said = false;
@@ -118,7 +128,7 @@ function applyPatches() {
                 const res = probed.apply(this, arguments);
                 if (!said) {
                     said = true;
-                    showToast('TizenTube', `actions du lecteur : ${(res || []).map((item) => String(item && item.type).replace('TRANSPORT_CONTROLS_BUTTON_TYPE_', '')).join(',')}`.slice(0, 280));
+                    trace(`actions: ${(res || []).map((item) => String(item && item.type).replace('TRANSPORT_CONTROLS_BUTTON_TYPE_', '')).join(',')}`);
                 }
                 return res;
             };
