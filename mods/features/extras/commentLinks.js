@@ -94,6 +94,14 @@ function linkCommandRuns(content) {
 // Titres déjà connus (voir menu.js), pour nommer les cartes.
 const knownTitles = {};
 export function rememberTitle(key, title) { if (title) knownTitles[key] = title; }
+
+// Recherche des titres (fournie par menu.js) : lancée dès qu'un lien est repéré, pour qu'il soit connu à l'ouverture des commentaires.
+let titleFetcher = null;
+export function setTitleFetcher(fetcher) { titleFetcher = fetcher; }
+function prefetch(link) {
+    if (!titleFetcher) return;
+    try { Promise.resolve(titleFetcher(link)).catch(() => {}); } catch (error) { /* sans gravité */ }
+}
 export const titleKey = (link) => (link.videoId ? `v:${link.videoId}` : `l:${link.playlistId}`);
 
 // Texte des liens d'un élément de liste (un commentaire), sans doublon.
@@ -181,6 +189,7 @@ function collect(node, videoId, depth, out) {
                     const text = value.substr(link.start, link.length);
                     found[videoId].push(Object.assign({ id, text }, link));
                     out.added++;
+                    prefetch(link);
                 }
             });
         } else collect(value, videoId, depth + 1, out);
