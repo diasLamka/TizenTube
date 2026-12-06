@@ -8,7 +8,7 @@ import { isLooping } from '../features/extras/playback.js';
 
 function applyPatches() {
     if (!window._yttv) return setTimeout(applyPatches, 250);
-    if (!document.querySelector('video')) return setTimeout(applyPatches, 250);
+    // Pas d'attente d'une balise <video> : la barre du lecteur est construite avant elle, la première vidéo échapperait au patch.
     const methods = Object.keys(window._yttv).filter(key => {
         return typeof window._yttv[key] === 'function' && window._yttv[key].toString().includes('TRANSPORT_CONTROLS_BUTTON_TYPE_FEATURED_ACTION');
     });
