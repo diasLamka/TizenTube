@@ -2,56 +2,25 @@
 
 import { extractAssignedFunctions } from "../utils/ASTParser.js";
 import { configRead } from "../config.js";
-import { ButtonRenderer, showToast } from "./ytUI.js";
+import { ButtonRenderer } from "./ytUI.js";
 import { t } from 'i18next';
 import { isLooping } from '../features/extras/playback.js';
 
-// Diagnostic : les messages sont regroupés et affichés une fois, 20 s après le démarrage (l'interface est alors prête).
-const trace = (() => {
-    const lines = [];
-    let timer = null;
-    return (message) => {
-        lines.push(message);
-        if (!timer) timer = setTimeout(() => showToast('TizenTube', lines.join(' | ').slice(0, 300)), 20000);
-    };
-})();
-
-let failures = 0;
-
-// Toute exception est signalée (et le patch retenté quelques fois) au lieu d'interrompre silencieusement.
 function applyPatches() {
-    try {
-        attemptPatches();
-    } catch (error) {
-        trace(`erreur ${error && error.message}`);
-        if (++failures < 5) setTimeout(applyPatches, 1000);
-    }
-}
-
-function attemptPatches() {
     if (!window._yttv) return setTimeout(applyPatches, 250);
-    // Pas d'attente d'une balise <video> : la barre du lecteur est construite avant elle, la première vidéo échapperait au patch.
+    // Pas d'attente d'une balise <video> : la barre du lecteur est construite avant elle.
     const methods = Object.keys(window._yttv).filter(key => {
         return typeof window._yttv[key] === 'function' && window._yttv[key].toString().includes('TRANSPORT_CONTROLS_BUTTON_TYPE_FEATURED_ACTION');
     });
 
     if (methods.length === 0) {
-        // Diagnostic : le point d'accroche des boutons du lecteur est introuvable ; on dit à l'écran ce qui existe.
-        applyPatches.tries = (applyPatches.tries || 0) + 1;
-        if (applyPatches.tries === 60) {
-            const candidates = Object.keys(window._yttv).filter((key) => typeof window._yttv[key] === 'function'
-                && /TRANSPORT_CONTROLS_BUTTON_TYPE|engagementActions/.test(window._yttv[key].toString()));
-            trace(`introuvable, ${candidates.length} candidate(s) ${candidates.slice(0, 6).map((key) => key + ':' + window._yttv[key].toString().length).join(' ')}`);
-        }
         setTimeout(applyPatches, 250);
         return;
     }
 
     const origMethod = window._yttv[methods[0]];
-    trace(`accroche=${methods.length} patch=${configRead('enablePatchingVideoPlayer') ? 'actif' : 'off'}`);
 
     function YtlrPlayerActionsContainer() {
-        trace('barre construite');
         const args = Array.prototype.slice.call(arguments);
         const isClass = /^class\s/.test(origMethod.toString());
 
@@ -130,21 +99,6 @@ function attemptPatches() {
         }).left.split('.')[1];
 
         const engagementActionButton = functions.find(func => func.rhs.includes('props.data.engagementActions')).left.split('.')[1];
-
-        // Diagnostic : les boutons ajoutés n'apparaissent pas sur le lecteur ; on dit à l'écran ce qui est trouvé.
-        trace(`groupe=${settingActionGroup} actions=${engagementActionButton} type=${typeof inst[engagementActionButton]}`);
-        if (typeof inst[engagementActionButton] === 'function') {
-            const probed = inst[engagementActionButton];
-            let said = false;
-            inst[engagementActionButton] = function () {
-                const res = probed.apply(this, arguments);
-                if (!said) {
-                    said = true;
-                    trace(`actions: ${(res || []).map((item) => String(item && item.type).replace('TRANSPORT_CONTROLS_BUTTON_TYPE_', '')).join(',')}`);
-                }
-                return res;
-            };
-        }
 
         if (engagementActionButton && configRead('enableSpeedControlsButton')) {
             const origEngagementActionButton = inst[engagementActionButton];
