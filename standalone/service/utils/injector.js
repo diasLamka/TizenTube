@@ -3,6 +3,7 @@
 const adbhost = require('adbhost');
 const CDP = require('chrome-remote-interface');
 const fetch = require('node-fetch');
+const scriptSource = require('./scriptSource.js');
 
 
 var isConnecting = false;
@@ -16,10 +17,10 @@ function connectToDebugger(host, port, args) {
             client.Page.enable();
 
             client.on('Runtime.executionContextCreated', m => {
-                fetch('https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js').then(res => res.text()).then(modFile => {
-                    client.Runtime.evaluate({ expression: modFile, contextId: m.context.id });
+                scriptSource.getUserScript().then(result => {
+                    client.Runtime.evaluate({ expression: result.text, contextId: m.context.id });
                 }).catch(e => {
-                    client.Runtime.evaluate({ expression: 'alert("Failed to request to JSDelivr CDN.")', contextId: m.context.id });
+                    client.Runtime.evaluate({ expression: 'alert("TizenTube: could not download userScript.js from GitHub or jsDelivr.")', contextId: m.context.id });
                 });
             });
 

@@ -8,6 +8,7 @@ const net = require('net');
 const tls = require('tls');
 const forge = require('node-forge');
 const url = require('url');
+const scriptSource = require('./scriptSource.js');
 
 const proxyPort = 8101;
 
@@ -95,6 +96,10 @@ function startServer() {
         tlsServer.on('secureConnection', clientTlsSocket => {
             const httpServer = http.createServer(
                 (request, response) => {
+                    if (request.url.split('?')[0] === scriptSource.SCRIPT_PATH) {
+                        return scriptSource.sendUserScript(response);
+                    }
+
                     const isTvPath =
                         request.url === '/tv' ||
                         request.url.startsWith('/tv?');
@@ -155,7 +160,7 @@ function startServer() {
                                 ''
                             );
 
-                            body = body.replace('</body>', `<script src="https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js?ver=${Date.now()}"></script></body>`);
+                            body = body.replace('</body>', `${scriptSource.scriptTag()}</body>`);
 
                             headers['content-length'] = Buffer.byteLength(body, 'utf8');
                             headers['connection'] = 'close';
