@@ -7,6 +7,7 @@ import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
 import { rememberChannel } from './extras/player.js';
+import { linkComments } from './extras/commentLinks.js';
 
 /**
  * This is a minimal reimplementation of the following uBlock Origin rule:
@@ -21,6 +22,7 @@ const origParse = JSON.parse;
 JSON.parse = function () {
   const r = origParse.apply(this, arguments);
   try {
+    linkComments(r, arguments[0]);
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
 
