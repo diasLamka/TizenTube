@@ -65,17 +65,58 @@
         });
     }
 
-    // À un commit donné : GitHub d'abord, jsDelivr en secours (les deux sont figés par le commit).
+    // À un commit donné, via jsDelivr (hôte autorisé par la page) puis GitHub brut. Les deux sont figés par le commit.
     function pinned(sha) {
-        return script('https://raw.githubusercontent.com/' + REPOSITORY + '/' + sha + '/' + FILE).catch(function (error) {
+        return script('https://cdn.jsdelivr.net/gh/' + REPOSITORY + '@' + sha + '/' + FILE).catch(function (error) {
             console.warn('TizenTube :', error.message);
-            return script('https://cdn.jsdelivr.net/gh/' + REPOSITORY + '@' + sha + '/' + FILE);
+            return script('https://raw.githubusercontent.com/' + REPOSITORY + '/' + sha + '/' + FILE);
         });
     }
 
+    // La page YouTube impose les Trusted Types (require-trusted-types-for 'script') : une chaîne brute
+    // ne peut pas être exécutée. Sans liste de noms imposée, on peut créer notre propre politique.
+    var policy = null;
+    function trusted(text) {
+        if (policy === null) {
+            policy = false;
+            try {
+                if (window.trustedTypes && window.trustedTypes.createPolicy) {
+                    policy = window.trustedTypes.createPolicy('tizentube-loader', { createScript: function (value) { return value; } });
+                }
+            } catch (e) { console.warn('TizenTube : politique Trusted Types refusée (' + e.message + ')'); }
+        }
+        return policy ? policy.createScript(text) : text;
+    }
+
+    // Deux façons d'exécuter le script, de la plus simple à la plus tolérante.
+    function execute(text, name) {
+        var code = text + '\n//# sourceURL=' + name;
+        var attempts = [
+            function () { (0, eval)(trusted(code)); },
+            function () {
+                var element = document.createElement('script');
+                var withNonce = document.querySelector('script[nonce]');
+                if (withNonce && withNonce.nonce) element.setAttribute('nonce', withNonce.nonce);
+                element.text = trusted(code);
+                (document.head || document.documentElement).appendChild(element);
+            }
+        ];
+        var lastError = null;
+        for (var i = 0; i < attempts.length; i++) {
+            try {
+                attempts[i]();
+                console.info('TizenTube : script exécuté (méthode ' + (i + 1) + ').');
+                return;
+            } catch (error) {
+                lastError = error;
+                console.warn('TizenTube : méthode ' + (i + 1) + ' refusée (' + error.message + ').');
+            }
+        }
+        throw lastError;
+    }
+
     function run(text, sha) {
-        // Évaluation globale : le script s'exécute comme s'il avait été chargé par une balise <script>.
-        (0, eval)(text + '\n//# sourceURL=tizentube-' + sha.slice(0, 7) + '.js');
+        execute(text, 'tizentube-' + sha.slice(0, 7) + '.js');
         if (SHA.test(sha)) remember(sha);
     }
 
