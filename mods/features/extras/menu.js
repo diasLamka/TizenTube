@@ -125,6 +125,20 @@ function anyTitle(node, depth) {
     return null;
 }
 
+// Première image d'une réponse (liste « thumbnails »), pour illustrer une playlist.
+function anyThumb(node, depth) {
+    if (!node || typeof node !== 'object' || depth > 30) return null;
+    if (Array.isArray(node.thumbnails) && node.thumbnails.length && typeof node.thumbnails[0].url === 'string') {
+        const list = node.thumbnails;
+        return list[list.length - 1].url;
+    }
+    for (const key of Object.keys(node)) {
+        const found = anyThumb(node[key], depth + 1);
+        if (found) return found;
+    }
+    return null;
+}
+
 const linkTitles = {};
 
 function linkTitle(link) {
@@ -132,7 +146,11 @@ function linkTitle(link) {
     if (linkTitles[key] !== undefined) return Promise.resolve(linkTitles[key]);
     const request = link.videoId
         ? innerTubeRequest('/youtubei/v1/next', { videoId: link.videoId }).then((r) => findTitle(r, ['videoMetadataRenderer', 'videoPrimaryInfoRenderer', 'videoDetails'], 0))
-        : innerTubeRequest('/youtubei/v1/browse', { browseId: 'VL' + link.playlistId }).then((r) => findTitle(r, ['playlistHeaderRenderer', 'playlistHeaderViewModel', 'header', 'metadata'], 0) || anyTitle(r, 0));
+        : innerTubeRequest('/youtubei/v1/browse', { browseId: 'VL' + link.playlistId }).then((r) => {
+            const picture = anyThumb(r, 0);
+            if (picture) rememberTitle(titleKey(link), null, picture.indexOf('//') === 0 ? 'https:' + picture : picture);
+            return findTitle(r, ['playlistHeaderRenderer', 'playlistHeaderViewModel', 'header', 'metadata'], 0) || anyTitle(r, 0);
+        });
     const limit = new Promise((resolve) => setTimeout(() => resolve(null), 3500));
     return Promise.race([request.then((title) => { linkTitles[key] = title; rememberTitle(titleKey(link), title); return title; }), limit]).catch(() => null);
 }
