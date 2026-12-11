@@ -54,14 +54,26 @@ function unmark(attribute, keep) {
     });
 }
 
+let bar = null;
+
+// La barre déjà trouvée est-elle toujours la bonne ? Deux mesures, au lieu de parcourir toute la page.
+function stillRight(video) {
+    if (!bar || !bar.track.isConnected || !bar.played || !bar.played.isConnected) return false;
+    const width = bar.track.getBoundingClientRect().width;
+    return Math.abs(bar.played.getBoundingClientRect().width - width * (video.currentTime / video.duration)) <= Math.max(8, width * 0.03);
+}
+
 function recolorBar() {
     const video = document.querySelector('video');
     const watch = document.querySelector('ytlr-watch-default');
     const size = Number(configRead('progressBarSize'));
     const wantColor = isHexColor(preview || configRead('progressBarColor'));
     const wantSize = size !== 1 && BAR_SIZES.indexOf(size) !== -1;
-    const bar = (wantColor || wantSize) && watch && video && isFinite(video.duration) && video.duration
-        ? findBar(watch, video, { width: window.innerWidth, height: window.innerHeight }) : null;
+    const playing = (wantColor || wantSize) && watch && video && isFinite(video.duration) && video.duration;
+    // Commandes cachées : la barre n'est pas à l'écran, rien à faire pendant que la vidéo joue.
+    if (playing && watch.getAttribute('hybridnavfocusable') === 'true') return;
+    if (!playing) bar = null;
+    else if (!stillRight(video)) bar = findBar(watch, video, { width: window.innerWidth, height: window.innerHeight });
     // Les segments de SponsorBlock suivent la barre : même agrandissement, sinon ils restent fins.
     const sized = bar && wantSize ? [bar.track].concat(Array.prototype.slice.call(document.querySelectorAll('.ttx-segments'))) : [];
     const colored = bar && wantColor && bar.played ? [bar.played] : [];
@@ -146,9 +158,10 @@ function endTimeText() {
 }
 
 function updateEndTime() {
-    const text = endTimeText();
-    const label = text && visibleTimeLabel();
-    if (!label) {
+    // D'abord la question la moins coûteuse : les commandes sont-elles à l'écran ?
+    const label = visibleTimeLabel();
+    const text = label && endTimeText();
+    if (!text) {
         if (info) info.style.display = 'none';
         return;
     }
@@ -169,10 +182,16 @@ configChangeEmitter.addEventListener('configChange', (event) => {
 });
 
 applyStyle();
-// Réaction immédiate à l'apparition des commandes, puis suivi régulier du temps qui passe.
+// Réaction immédiate à l'apparition des commandes (une seule fois par image), puis suivi du temps qui passe.
+let scheduled = false;
 new MutationObserver(() => {
-    updateEndTime();
-    window.requestAnimationFrame(updateEndTime);
+    if (scheduled) return;
+    scheduled = true;
+    window.requestAnimationFrame(() => {
+        scheduled = false;
+        updateEndTime();
+        recolorBar();
+    });
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hybridnavfocusable'] });
-setInterval(updateEndTime, 250);
-setInterval(recolorBar, 250);
+setInterval(updateEndTime, 500);
+setInterval(recolorBar, 500);
