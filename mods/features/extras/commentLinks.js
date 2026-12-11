@@ -245,19 +245,3 @@ export function linkComments(response, text, report, videoId) {
     visit(response, { seen: 0, added: 0 }, 0);
     return response;
 }
-
-// Réponses lues par fetch().json() : elles ne passent pas par JSON.parse. On les écoute aussi, pour les
-// seules requêtes de l'API YouTube.
-export function watchResponses(report, videoId) {
-    if (typeof Response === 'undefined' || !Response.prototype || typeof Response.prototype.json !== 'function') return;
-    const original = Response.prototype.json;
-    Response.prototype.json = function () {
-        const url = this.url || '';
-        return original.apply(this, arguments).then((data) => {
-            if (url.indexOf('/youtubei/') !== -1) {
-                try { linkComments(data, JSON.stringify(data), report, videoId); } catch (error) { /* la réponse est rendue telle quelle */ }
-            }
-            return data;
-        });
-    };
-}
