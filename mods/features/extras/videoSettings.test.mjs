@@ -17,7 +17,7 @@ test('qualite, sous-titres et vitesse restent visibles, le reste est range', () 
 test('une entree qui ferme son menu ferme aussi les reglages dessous', () => {
     const restart = item('reprendre', 'REPLAY', [back, { customAction: { action: 'TTX_RESTART' } }]);
     const commands = closingBoth(restart).compactLinkRenderer.serviceEndpoint.commandExecutorCommand.commands;
-    assert.deepEqual(commands, [back, back, { customAction: { action: 'TTX_RESTART' } }]);
+    assert.deepEqual(commands, [back, { customAction: { action: 'TTX_RESTART' } }, { customAction: { action: 'TTX_CLOSE_PARENT' } }]);
     assert.equal(restart.compactLinkRenderer.serviceEndpoint.commandExecutorCommand.commands.length, 2);
 });
 

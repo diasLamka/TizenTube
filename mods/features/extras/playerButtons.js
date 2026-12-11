@@ -5,7 +5,7 @@
 // Chacun se coche ou se décoche dans Réglages TizenTube, Lecteur vidéo, Barre de lecture.
 export const SHORTCUTS = [
     { key: 'showRestartButton', type: 'TTX_RESTART_BUTTON', action: 'TTX_RESTART', icon: 'REPLAY', label: 'extras.playback.restart' },
-    { key: 'showLoopButton', type: 'TTX_LOOP_BUTTON', action: 'TTX_TOGGLE_LOOP', icon: 'REPEAT', label: 'extras.playback.loop' },
+    { key: 'showLoopButton', type: 'TTX_LOOP_BUTTON', action: 'TTX_TOGGLE_LOOP', icon: 'LOOP', label: 'extras.playback.loop' },
     { key: 'showBookmarkButton', type: 'TTX_BOOKMARK_BUTTON', action: 'TTX_ADD_BOOKMARK', icon: 'ADD', label: 'extras.bookmarks.add' },
     { key: 'showSleepButton', type: 'TTX_SLEEP_BUTTON', action: 'TTX_SLEEP_MENU', icon: 'TIMER', label: 'extras.sleep.title' },
     { key: 'showZoomButton', type: 'TTX_ZOOM_BUTTON', action: 'TTX_ZOOM_MENU', icon: 'TV', label: 'extras.zoom.title' }
