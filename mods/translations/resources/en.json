@@ -279,6 +279,8 @@
         }
     },
     "player": {
+        "moreOptions": "More options",
+        "moreOptionsHint": "Restart, mini player, sleep timer, zoom…",
         "playbackSpeed": {
             "title": "Playback Speed",
             "button": "Speed Controls",

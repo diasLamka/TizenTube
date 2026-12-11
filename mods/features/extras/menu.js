@@ -302,6 +302,7 @@ const actions = {
     ...libraryActions,
     ...toolActions,
     TTX_MENU: () => mainMenu(false),
+    TTX_VIDEO_MORE: (items) => show(t('player.moreOptions'), '', items, 'ttx-video-more', false),
     TTX_COMMENT_LINKS: () => commentLinksMenu(),
     TTX_OPEN_LINK: (link) => openLink(link),
     TTX_UNDO_JUMP: () => undoJump(),

@@ -279,6 +279,8 @@
         }
     },
     "player": {
+        "moreOptions": "Plus d’options",
+        "moreOptionsHint": "Reprendre, mini lecteur, minuterie, zoom…",
         "playbackSpeed": {
             "title": "Vitesse de lecture",
             "button": "Contrôles de vitesse",
