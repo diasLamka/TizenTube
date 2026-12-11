@@ -7,7 +7,8 @@ import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
 import { rememberChannel, currentVideo } from './extras/player.js';
-import { linkComments, watchResponses } from './extras/commentLinks.js';
+import { linkComments } from './extras/commentLinks.js';
+import { addPlayerButtons } from './extras/playerButtons.js';
 
 /**
  * This is a minimal reimplementation of the following uBlock Origin rule:
@@ -23,6 +24,7 @@ JSON.parse = function () {
   const r = origParse.apply(this, arguments);
   try {
     linkComments(r, arguments[0], null, () => currentVideo().id);
+    addPlayerButtons(r, configRead, (shortcut) => ButtonRenderer(false, t(shortcut.label), shortcut.icon, { customAction: { action: shortcut.action } }));
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
 
@@ -346,8 +348,6 @@ JSON.stringify = function (value, replacer, space) {
 };
 
 window.JSON.stringify = JSON.stringify;
-
-watchResponses(null, () => currentVideo().id);
 
 // Patch JSON.parse to use the custom one
 window.JSON.parse = JSON.parse;
