@@ -2,7 +2,8 @@
 
 // Réglages de YouTube qu'on change souvent, reconnus à leur icône.
 const ESSENTIAL_ICONS = ['CAPTIONS', 'SLOW_MOTION_VIDEO', 'SPEEDOMETER', 'AUDIOTRACK'];
-const back = { signalAction: { signal: 'POPUP_BACK' } };
+// YouTube ignore un second retour envoyé aussitôt : le menu du dessous est refermé un instant après.
+const closeParent = { customAction: { action: 'TTX_CLOSE_PARENT' } };
 
 const iconOf = (item) => item && item.compactLinkRenderer && item.compactLinkRenderer.icon && item.compactLinkRenderer.icon.iconType;
 
@@ -20,7 +21,7 @@ export function closingBoth(item) {
     if (!commands || !commands.some((command) => command.signalAction && command.signalAction.signal === 'POPUP_BACK')) return item;
     return Object.assign({}, item, {
         compactLinkRenderer: Object.assign({}, link, {
-            serviceEndpoint: Object.assign({}, endpoint, { commandExecutorCommand: { commands: [back].concat(commands) } })
+            serviceEndpoint: Object.assign({}, endpoint, { commandExecutorCommand: { commands: commands.concat(closeParent) } })
         })
     });
 }

@@ -303,6 +303,7 @@ const actions = {
     ...toolActions,
     TTX_MENU: () => mainMenu(false),
     TTX_VIDEO_MORE: (items) => show(t('player.moreOptions'), '', items, 'ttx-video-more', false),
+    TTX_CLOSE_PARENT: () => setTimeout(() => resolveCommand(back), 300),
     TTX_COMMENT_LINKS: () => commentLinksMenu(),
     TTX_OPEN_LINK: (link) => openLink(link),
     TTX_UNDO_JUMP: () => undoJump(),
@@ -370,7 +371,7 @@ export function extrasAction(action, parameters) {
 // Entrées ajoutées aux réglages de la vidéo en cours ; resolveCommand.js les range par importance.
 export function playerMenuButtons() {
     return {
-        loop: button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'REPLAY', state: checkState(isLooping()) }),
+        loop: button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'LOOP', state: checkState(isLooping()) }),
         restart: button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
         undo: button(t('extras.jumps.undo'), 'TTX_UNDO_JUMP', undefined, { close: true, icon: 'REPLAY' }),
         bookmarks: button(t('extras.bookmarks.title'), 'TTX_BOOKMARKS_MENU', undefined, { icon: 'ADD' }),
