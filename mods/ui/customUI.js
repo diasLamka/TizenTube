@@ -4,11 +4,10 @@ import { extractAssignedFunctions } from "../utils/ASTParser.js";
 import { configRead } from "../config.js";
 import { ButtonRenderer } from "./ytUI.js";
 import { t } from 'i18next';
-import { isLooping } from '../features/extras/playback.js';
 
 function applyPatches() {
     if (!window._yttv) return setTimeout(applyPatches, 250);
-    // Pas d'attente d'une balise <video> : la barre du lecteur est construite avant elle.
+    if (!document.querySelector('video')) return setTimeout(applyPatches, 250);
     const methods = Object.keys(window._yttv).filter(key => {
         return typeof window._yttv[key] === 'function' && window._yttv[key].toString().includes('TRANSPORT_CONTROLS_BUTTON_TYPE_FEATURED_ACTION');
     });
@@ -123,54 +122,6 @@ function applyPatches() {
                 return res;
             }
         }
-
-        if (engagementActionButton && configRead('showRestartButton')) {
-            const previousActions = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = previousActions.apply(this, arguments);
-                res.find(item => item.type === 'TTX_RESTART_BUTTON') || res.push({
-                    type: 'TTX_RESTART_BUTTON',
-                    button: {
-                        buttonRenderer: ButtonRenderer(false, t('extras.playback.restart'), 'REPLAY', { customAction: { action: 'TTX_RESTART' } })
-                    }
-                });
-                return res;
-            };
-        }
-
-        if (engagementActionButton && configRead('showBookmarkButton')) {
-            const actionsBefore = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = actionsBefore.apply(this, arguments);
-                res.find(item => item.type === 'TTX_BOOKMARK_BUTTON') || res.push({
-                    type: 'TTX_BOOKMARK_BUTTON',
-                    button: {
-                        buttonRenderer: ButtonRenderer(false, t('extras.bookmarks.add'), 'ADD', { customAction: { action: 'TTX_ADD_BOOKMARK' } })
-                    }
-                });
-                return res;
-            };
-        }
-
-        // Raccourcis des réglages de la vidéo, dans l'ordre d'importance : répétition, minuterie, zoom.
-        const shortcuts = [
-            { key: 'showLoopButton', type: 'TTX_LOOP_BUTTON', action: 'TTX_TOGGLE_LOOP', icon: () => isLooping() ? 'REPEAT_ONE' : 'REPEAT', title: () => t('extras.playback.loop') },
-            { key: 'showSleepButton', type: 'TTX_SLEEP_BUTTON', action: 'TTX_SLEEP_MENU', icon: () => 'TIMER', title: () => t('extras.sleep.title') },
-            { key: 'showZoomButton', type: 'TTX_ZOOM_BUTTON', action: 'TTX_ZOOM_MENU', icon: () => 'TV', title: () => t('extras.zoom.title') }
-        ];
-        shortcuts.filter((shortcut) => engagementActionButton && configRead(shortcut.key)).forEach((shortcut) => {
-            const before = inst[engagementActionButton];
-            inst[engagementActionButton] = function () {
-                const res = before.apply(this, arguments);
-                res.find(item => item.type === shortcut.type) || res.push({
-                    type: shortcut.type,
-                    button: {
-                        buttonRenderer: ButtonRenderer(false, shortcut.title(), shortcut.icon(), { customAction: { action: shortcut.action } })
-                    }
-                });
-                return res;
-            };
-        });
 
         if (!configRead('enableSuperThanksButton')) {
             const origEngagementActionButton = inst[engagementActionButton];
