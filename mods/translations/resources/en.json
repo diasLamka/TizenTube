@@ -280,6 +280,8 @@
         }
     },
     "player": {
+        "moreOptions": "More options",
+        "moreOptionsHint": "Restart, mini player, sleep timer, zoom…",
         "playbackSpeed": {
             "title": "Playback Speed",
             "button": "Speed Controls",
@@ -347,6 +349,14 @@
             "warning": "Playback pauses in one minute.",
             "done": "Playback paused."
         },
+        "links": {
+            "title": "Comment links",
+            "hint": "YouTube links found in the loaded comments",
+            "none": "No YouTube link in the loaded comments (open the comments first).",
+            "video": "Video",
+            "videoInList": "Video in a playlist",
+            "playlist": "Playlist"
+        },
         "bar": {
             "shade": "Shade behind the controls",
             "restartButton": "\"Start over\" button",
@@ -377,7 +387,10 @@
                 "thick": "Thick",
                 "thicker": "Extra thick"
             },
-            "bookmarkButton": "“Bookmark” button"
+            "bookmarkButton": "“Bookmark” button",
+            "loopButton": "“Repeat this video” button",
+            "sleepButton": "“Sleep timer” button",
+            "zoomButton": "“Zoom” button"
         },
         "playback": {
             "title": "Playback",

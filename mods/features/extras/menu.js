@@ -20,6 +20,9 @@ import { libraryActions, durationLabel } from './libraryMenus.js';
 import { toolActions } from './toolMenus.js';
 import { SEEK_CHOICES, seekLabel, isLooping, toggleLoop, restartVideo } from './playback.js';
 import { applyOriginalAudio } from './originalAudio.js';
+import { commentLinksOf, rememberTitle, titleKey, setTitleFetcher } from './commentLinks.js';
+import { innerTubeRequest } from '../../utils/innerTubeCalls.js';
+import { currentVideo, onWatchPage } from './player.js';
 import { backupParts, fetchBackup, applyBackup, BACKUP_REPOSITORY, BACKUP_BRANCH, BACKUP_FILE } from './backup.js';
 
 const DEFAULT_SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -51,6 +54,134 @@ function mainMenu(update, selected) {
         entries.map((entry) => entry.action).indexOf(selected));
 }
 
+// Entrées rangées dans les catégories des réglages TizenTube (lecteur, interface, divers).
+export function settingsEntries(group) {
+    const entry = (title, action, subtitle, icon) => submenu(title, action, subtitle, icon);
+    const count = (list) => String(list.length);
+    const groups = {
+        player: () => [
+            entry(t('extras.playback.title'), 'TTX_PLAYBACK_MENU', undefined, 'SKIP_NEXT'),
+            entry(t('extras.bar.title'), 'TTX_BAR_MENU', undefined, 'TV'),
+            entry(t('extras.sleep.title'), 'TTX_SLEEP_MENU', describeSleepTimer(), 'TIMER'),
+            entry(t('extras.zoom.title'), 'TTX_ZOOM_MENU', zoomChoiceLabel(zoomSelection()), 'TV'),
+            entry(t('extras.profile.title'), 'TTX_PROFILE_MENU', undefined, 'SETTINGS'),
+            { name: t('extras.speed.perChannel'), icon: 'SLOW_MOTION_VIDEO', value: 'rememberSpeedPerChannel' },
+            entry(t('extras.speed.saved'), 'TTX_SPEEDS_MENU', count(Object.keys(configRead('channelSpeeds'))), 'SLOW_MOTION_VIDEO')
+        ],
+        interface: () => [
+            entry(t('extras.unfinished.title'), 'TTX_UNFINISHED_MENU', String(unfinishedList().length), 'SKIP_NEXT'),
+            entry(t('extras.time.title'), 'TTX_TIME_MENU', durationLabel(maxMinutes()), 'TIMER'),
+            entry(t('extras.groups.title'), 'TTX_GROUPS_MENU', activeGroup() || t('extras.groups.showAll'), 'EYE_OFF'),
+            entry(t('extras.bookmarks.title'), 'TTX_BOOKMARKS_MENU', undefined, 'ADD'),
+            entry(t('extras.night.title'), 'TTX_NIGHT_MENU', t(configRead('nightMode') ? 'extras.on' : 'extras.off'), 'SETTINGS'),
+            entry(t('extras.keys.title'), 'TTX_KEYS_MENU', count(Object.keys(configRead('keyActions'))), 'SETTINGS')
+        ],
+        misc: () => [
+            entry(t('extras.channels.title'), 'TTX_CHANNELS_MENU', count(configRead('blockedChannels')), 'EYE_OFF'),
+            entry(t('extras.words.title'), 'TTX_WORDS_MENU', count(configRead('blockedKeywords')), 'EYE_OFF'),
+            entry(t('extras.backup.save'), 'TTX_BACKUP', undefined, 'OPEN_IN_NEW'),
+            entry(t('extras.backup.restore'), 'TTX_RESTORE', undefined, 'SYSTEM_UPDATE')
+        ]
+    };
+    return groups[group] ? groups[group]() : [];
+}
+
+// Liens YouTube trouvés dans les commentaires de la vidéo regardée : un bouton par lien.
+function currentCommentLinks() {
+    return onWatchPage() ? commentLinksOf(currentVideo().id) : [];
+}
+
+// Titre d'une vidéo ou d'une playlist, lu dans la réponse de l'API (texte simple, runs ou vue).
+function textOf(value) {
+    if (!value) return null;
+    if (typeof value === 'string') return value;
+    if (typeof value.simpleText === 'string') return value.simpleText;
+    if (value.runs && value.runs.length) return value.runs.map((run) => run.text).join('');
+    return typeof value.content === 'string' ? value.content : null;
+}
+
+function findTitle(node, containers, depth) {
+    if (!node || typeof node !== 'object' || depth > 30) return null;
+    for (const key of Object.keys(node)) {
+        if (containers.indexOf(key) !== -1 && node[key] && textOf(node[key].title)) return textOf(node[key].title);
+    }
+    for (const key of Object.keys(node)) {
+        const found = findTitle(node[key], containers, depth + 1);
+        if (found) return found;
+    }
+    return null;
+}
+
+// À défaut de conteneur connu : premier « title » lisible de la réponse.
+function anyTitle(node, depth) {
+    if (!node || typeof node !== 'object' || depth > 30) return null;
+    for (const key of Object.keys(node)) {
+        if (key === 'title' && textOf(node[key]) && textOf(node[key]).length > 2) return textOf(node[key]);
+    }
+    for (const key of Object.keys(node)) {
+        const found = anyTitle(node[key], depth + 1);
+        if (found) return found;
+    }
+    return null;
+}
+
+// Première image d'une réponse (liste « thumbnails »), pour illustrer une playlist.
+function anyThumb(node, depth) {
+    if (!node || typeof node !== 'object' || depth > 30) return null;
+    if (Array.isArray(node.thumbnails) && node.thumbnails.length && typeof node.thumbnails[0].url === 'string') {
+        const list = node.thumbnails;
+        return list[list.length - 1].url;
+    }
+    for (const key of Object.keys(node)) {
+        const found = anyThumb(node[key], depth + 1);
+        if (found) return found;
+    }
+    return null;
+}
+
+const linkTitles = {};
+
+function linkTitle(link) {
+    const key = link.videoId ? `v:${link.videoId}` : `l:${link.playlistId}`;
+    if (linkTitles[key] !== undefined) return Promise.resolve(linkTitles[key]);
+    const request = link.videoId
+        ? innerTubeRequest('/youtubei/v1/next', { videoId: link.videoId }).then((r) => findTitle(r, ['videoMetadataRenderer', 'videoPrimaryInfoRenderer', 'videoDetails'], 0))
+        : innerTubeRequest('/youtubei/v1/browse', { browseId: 'VL' + link.playlistId }).then((r) => {
+            const picture = anyThumb(r, 0);
+            if (picture) rememberTitle(titleKey(link), null, picture.indexOf('//') === 0 ? 'https:' + picture : picture);
+            return findTitle(r, ['playlistHeaderRenderer', 'playlistHeaderViewModel', 'header', 'metadata'], 0) || anyTitle(r, 0);
+        });
+    const limit = new Promise((resolve) => setTimeout(() => resolve(null), 3500));
+    return Promise.race([request.then((title) => { linkTitles[key] = title; rememberTitle(titleKey(link), title); return title; }), limit]).catch(() => null);
+}
+
+setTitleFetcher(linkTitle);
+
+// Une carte par lien, comme dans la description : le titre de la vidéo ou de la playlist, puis son type.
+function commentLinksMenu() {
+    const links = currentCommentLinks();
+    if (!links.length) return showToast(t('extras.links.title'), t('extras.links.none'));
+    Promise.all(links.map(linkTitle)).then((titles) => {
+        show(t('extras.links.title'), t('extras.links.hint'), links.map((link, i) => button(
+            titles[i] || link.text.replace(/^https?:[/][/](www[.])?/i, ''), 'TTX_OPEN_LINK',
+            { videoId: link.videoId, playlistId: link.playlistId, startTime: link.startTime },
+            { close: true, subtitle: t(link.videoId ? (link.playlistId ? 'extras.links.videoInList' : 'extras.links.video') : 'extras.links.playlist'), icon: 'OPEN_IN_NEW' }
+        )), 'ttx-links', false);
+    });
+}
+
+function openLink(link) {
+    if (!link) return;
+    if (link.videoId) {
+        const watchEndpoint = { videoId: link.videoId };
+        if (link.playlistId) watchEndpoint.playlistId = link.playlistId;
+        if (link.startTime > 0) watchEndpoint.startTimeSeconds = link.startTime;
+        resolveCommand({ watchEndpoint });
+    } else {
+        resolveCommand({ browseEndpoint: { browseId: 'VL' + link.playlistId } });
+    }
+}
+
 function checkbox(title, key, action, subtitle) {
     return button(title, action, undefined, { subtitle, icon: 'SETTINGS', state: checkState(configRead(key)) });
 }
@@ -76,7 +207,10 @@ function barMenu(update, selected) {
         submenu(t('extras.bar.size'), 'TTX_BAR_SIZE_MENU', barSizeLabel(configRead('progressBarSize')), 'TV'),
         submenu(t('extras.bar.shade'), 'TTX_SHADE_MENU', shadeLabel(configRead('controlsShade')), 'TV'),
         checkbox(t('extras.bar.restartButton'), 'showRestartButton', 'TTX_TOGGLE_RESTART_BUTTON', t('extras.appliesNextLoad')),
-        checkbox(t('extras.bar.bookmarkButton'), 'showBookmarkButton', 'TTX_TOGGLE_BOOKMARK_BUTTON', t('extras.appliesNextLoad'))
+        checkbox(t('extras.bar.bookmarkButton'), 'showBookmarkButton', 'TTX_TOGGLE_BOOKMARK_BUTTON', t('extras.appliesNextLoad')),
+        checkbox(t('extras.bar.loopButton'), 'showLoopButton', 'TTX_TOGGLE_LOOP_BUTTON', t('extras.appliesNextLoad')),
+        checkbox(t('extras.bar.sleepButton'), 'showSleepButton', 'TTX_TOGGLE_SLEEP_BUTTON', t('extras.appliesNextLoad')),
+        checkbox(t('extras.bar.zoomButton'), 'showZoomButton', 'TTX_TOGGLE_ZOOM_BUTTON', t('extras.appliesNextLoad'))
     ], 'ttx-bar', update, selected);
 }
 
@@ -168,6 +302,10 @@ const actions = {
     ...libraryActions,
     ...toolActions,
     TTX_MENU: () => mainMenu(false),
+    TTX_VIDEO_MORE: (items) => show(t('player.moreOptions'), '', items, 'ttx-video-more', false),
+    TTX_CLOSE_PARENT: () => setTimeout(() => resolveCommand(back), 900),
+    TTX_COMMENT_LINKS: () => commentLinksMenu(),
+    TTX_OPEN_LINK: (link) => openLink(link),
     TTX_UNDO_JUMP: () => undoJump(),
     TTX_REWIND_MENU: () => choiceMenu(t('extras.jumps.rewind'), t('extras.jumps.rewindHint'), REWIND_CHOICES, configRead('rewindAfterPause'), rewindLabel, 'TTX_SET_REWIND', 'ttx-rewind', 'REPLAY'),
     TTX_SET_REWIND: (seconds) => { configWrite('rewindAfterPause', Number(seconds)); playbackMenu(true, 5); },
@@ -180,6 +318,9 @@ const actions = {
     TTX_SHADE_MENU: () => choiceMenu(t('extras.bar.shade'), '', SHADE_CHOICES, configRead('controlsShade'), shadeLabel, 'TTX_SET_SHADE', 'ttx-shade', 'TV'),
     TTX_SET_SHADE: (shade) => { configWrite('controlsShade', shade); barMenu(true, 3); },
     TTX_TOGGLE_RESTART_BUTTON: () => { toggle('showRestartButton'); barMenu(true, 4); },
+    TTX_TOGGLE_LOOP_BUTTON: () => { toggle('showLoopButton'); barMenu(true, 6); },
+    TTX_TOGGLE_SLEEP_BUTTON: () => { toggle('showSleepButton'); barMenu(true, 7); },
+    TTX_TOGGLE_ZOOM_BUTTON: () => { toggle('showZoomButton'); barMenu(true, 8); },
     TTX_PLAYBACK_MENU: () => playbackMenu(false),
     TTX_RESTART: () => restartVideo(),
     TTX_TOGGLE_LOOP: () => toggleLoop(),
@@ -227,15 +368,16 @@ export function extrasAction(action, parameters) {
     if (actions[action]) actions[action](parameters);
 }
 
+// Entrées ajoutées aux réglages de la vidéo en cours ; resolveCommand.js les range par importance.
 export function playerMenuButtons() {
-    return [
-        button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
-        button(t('extras.jumps.undo'), 'TTX_UNDO_JUMP', undefined, { close: true, icon: 'REPLAY' }),
-        button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'REPLAY', state: checkState(isLooping()) }),
-        button(t('extras.bookmarks.title'), 'TTX_BOOKMARKS_MENU', undefined, { icon: 'ADD' }),
-        button(t('extras.profile.title'), 'TTX_PROFILE_MENU', undefined, { icon: 'SETTINGS' }),
-        button(t('extras.night.title'), 'TTX_NIGHT_MENU', undefined, { icon: 'SETTINGS' }),
-        button(t('extras.sleep.title'), 'TTX_SLEEP_MENU', undefined, { icon: 'TIMER' }),
-        button(t('extras.zoom.title'), 'TTX_ZOOM_MENU', undefined, { icon: 'TV' })
-    ];
+    return {
+        loop: button(t('extras.playback.loop'), 'TTX_TOGGLE_LOOP', undefined, { close: true, icon: 'LOOP', state: checkState(isLooping()) }),
+        restart: button(t('extras.playback.restart'), 'TTX_RESTART', undefined, { close: true, icon: 'REPLAY' }),
+        undo: button(t('extras.jumps.undo'), 'TTX_UNDO_JUMP', undefined, { close: true, icon: 'REPLAY' }),
+        bookmarks: button(t('extras.bookmarks.title'), 'TTX_BOOKMARKS_MENU', undefined, { icon: 'ADD' }),
+        sleep: button(t('extras.sleep.title'), 'TTX_SLEEP_MENU', undefined, { icon: 'TIMER' }),
+        zoom: button(t('extras.zoom.title'), 'TTX_ZOOM_MENU', undefined, { icon: 'TV' }),
+        night: button(t('extras.night.title'), 'TTX_NIGHT_MENU', undefined, { icon: 'SETTINGS' }),
+        profile: button(t('extras.profile.title'), 'TTX_PROFILE_MENU', undefined, { icon: 'SETTINGS' })
+    };
 }

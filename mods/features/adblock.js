@@ -1,12 +1,14 @@
 import { configRead } from '../config.js';
 import Chapters from '../ui/chapters.js';
 import resolveCommand from '../resolveCommand.js';
-import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, TileRenderer, ButtonRenderer } from '../ui/ytUI.js';
+import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, TileRenderer, ButtonRenderer, showToast } from '../ui/ytUI.js';
 import { findFeedbackToken } from '../utils/innerTubeCalls.js';
 import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
-import { rememberChannel } from './extras/player.js';
+import { rememberChannel, currentVideo } from './extras/player.js';
+import { linkComments } from './extras/commentLinks.js';
+import { addPlayerButtons } from './extras/playerButtons.js';
 
 /**
  * This is a minimal reimplementation of the following uBlock Origin rule:
@@ -21,6 +23,8 @@ const origParse = JSON.parse;
 JSON.parse = function () {
   const r = origParse.apply(this, arguments);
   try {
+    linkComments(r, arguments[0], null, () => currentVideo().id);
+    addPlayerButtons(r, configRead, (shortcut) => ButtonRenderer(false, t(shortcut.label), shortcut.icon, { customAction: { action: shortcut.action } }));
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
 

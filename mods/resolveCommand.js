@@ -9,6 +9,8 @@ import { requestNextAndNavigateChannel, getFeedbackPanelTokens, sendFeedbackToke
 import qrcode from 'qrcode-npm';
 import showGuideSettings from './ui/sidebarModification.js';
 import { extrasAction, playerMenuButtons } from './features/extras/menu.js';
+import { submenu } from './features/extras/menuKit.js';
+import { splitVideoSettings, closingBoth } from './features/extras/videoSettings.js';
 
 export default function resolveCommand(cmd, _) {
     // resolveCommand function is pretty OP, it can do from opening modals, changing client settings and way more.
@@ -27,6 +29,45 @@ export function findFunction(funcName) {
             return window._yttv[key][funcName];
         }
     }
+}
+
+// Réglages de la vidéo en cours : qualité, sous-titres et répétition restent visibles ; tout le reste,
+// du plus important au moins important, est rangé derrière « Plus d'options ».
+const actionCommands = (action, ...more) => [{ customAction: { action } }, ...more];
+const actionsOf = (item) => (item?.compactLinkRenderer?.serviceEndpoint?.commandExecutorCommand?.commands || [])
+    .map((command) => command.customAction?.action);
+
+function moreSettings() {
+    const extras = playerMenuButtons();
+    const pip = window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.HasSystemFeature &&
+        window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture');
+    return {
+        loop: extras.loop,
+        others: [
+            extras.restart,
+            extras.undo,
+            buttonItem({ title: t('player.miniPlayer') }, { icon: 'CLEAR_COOKIES' }, actionCommands('ENTER_MP')),
+            pip && buttonItem({ title: t('player.pictureInPicture') }, { icon: 'TV' },
+                actionCommands('ENTER_PIP', { signalAction: { signal: 'POPUP_BACK' } })),
+            extras.bookmarks,
+            extras.sleep,
+            extras.zoom,
+            buttonItem({ title: t('player.screenOff') }, { icon: 'EYE_OFF' }, actionCommands('SCREEN_OFF')),
+            buttonItem({ title: t('player.share.button') }, { icon: 'OPEN_IN_NEW' }, actionCommands('SHARE')),
+            extras.night,
+            extras.profile
+        ].filter(Boolean)
+    };
+}
+
+function insertVideoSettings(items) {
+    // Déjà rangé : la même fenêtre peut être traitée deux fois.
+    if (items.some((item) => actionsOf(item).indexOf('TTX_VIDEO_MORE') !== -1)) return;
+    const { loop, others } = moreSettings();
+    const { visible, hidden } = splitVideoSettings(items);
+    const more = others.concat(hidden).map(closingBoth);
+    items.splice(0, items.length, ...visible, loop,
+        submenu(t('player.moreOptions'), 'TTX_VIDEO_MORE', t('player.moreOptionsHint'), 'SETTINGS', more));
 }
 
 // Patch resolveCommand to be able to change TizenTube settings
@@ -98,63 +139,7 @@ export function patchResolveCommand() {
                         }
                     }
 
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(2, 0,
-                        buttonItem(
-                            { title: t('player.miniPlayer') },
-                            { icon: 'CLEAR_COOKIES' }, [
-                            {
-                                customAction: {
-                                    action: 'ENTER_MP'
-                                }
-                            }
-                        ])
-                    );
-
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                        buttonItem(
-                            { title: t('player.share.button') },
-                            { icon: 'OPEN_IN_NEW' }, [
-                            {
-                                customAction: {
-                                    action: 'SHARE'
-                                }
-                            }
-                        ])
-                    );
-
-                    cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                        buttonItem(
-                            { title: t('player.screenOff') },
-                            { icon: 'EYE_OFF' }, [
-                            {
-                                customAction: {
-                                    action: 'SCREEN_OFF'
-                                }
-                            }
-                        ])
-                    );
-
-                    items.splice(3, 0, ...playerMenuButtons());
-
-                    if (window.h5vcc && window.h5vcc.tizentube && window.h5vcc.tizentube.HasSystemFeature &&
-                        window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture')) {
-                        cmd.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items.splice(3, 0,
-                            buttonItem(
-                                { title: t('player.pictureInPicture') },
-                                { icon: 'TV' }, [
-                                {
-                                    customAction: {
-                                        action: 'ENTER_PIP'
-                                    }
-                                },
-                                {
-                                    signalAction: {
-                                        signal: 'POPUP_BACK'
-                                    }
-                                }
-                            ])
-                        );
-                    }
+                    insertVideoSettings(items);
                 } else if (cmd?.watchEndpoint?.videoId) {
                     window.isPipPlaying = false;
                     const ytlrPlayerContainer = document.querySelector('ytlr-player-container');

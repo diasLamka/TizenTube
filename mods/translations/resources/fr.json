@@ -280,6 +280,8 @@
         }
     },
     "player": {
+        "moreOptions": "Plus d’options",
+        "moreOptionsHint": "Reprendre, mini lecteur, minuterie, zoom…",
         "playbackSpeed": {
             "title": "Vitesse de lecture",
             "button": "Contrôles de vitesse",
@@ -350,6 +352,14 @@
             "warning": "La lecture s'arrête dans une minute.",
             "done": "Lecture mise en pause."
         },
+        "links": {
+            "title": "Liens des commentaires",
+            "hint": "Liens YouTube trouvés dans les commentaires chargés",
+            "none": "Aucun lien YouTube dans les commentaires chargés (ouvre d'abord les commentaires).",
+            "video": "Vidéo",
+            "videoInList": "Vidéo dans une playlist",
+            "playlist": "Playlist"
+        },
         "bar": {
             "shade": "Voile sous les commandes",
             "restartButton": "Bouton « Reprendre depuis le début »",
@@ -380,7 +390,10 @@
                 "thick": "Épaisse",
                 "thicker": "Très épaisse"
             },
-            "bookmarkButton": "Bouton « Marque-page »"
+            "bookmarkButton": "Bouton « Marque-page »",
+            "loopButton": "Bouton « Répéter cette vidéo »",
+            "sleepButton": "Bouton « Minuterie de veille »",
+            "zoomButton": "Bouton « Zoom »"
         },
         "playback": {
             "title": "Lecture",
