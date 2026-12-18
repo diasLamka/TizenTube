@@ -228,14 +228,14 @@ JSON.parse = function () {
             customAction: {
               action: 'CLEAR_QUEUE'
             }
-          }));
+          }, '#b3261e'));
         queuedVideosClone.unshift(TileRenderer(
           t('extras.queue.manage'),
           {
             customAction: {
               action: 'TTX_QUEUE_MENU'
             }
-          }));
+          }, '#1a5fb4'));
         r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents.unshift(ShelfRenderer(
           t('player.queue.title'),
           queuedVideosClone,

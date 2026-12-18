@@ -407,9 +407,22 @@ function ShelfRenderer(simpleText, items, selectedIndex = 0) {
     }
 }
 
-function TileRenderer(simpleText, onSelectCommand) {
+function ActionTileArt(label, color) {
+    const esc = String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="${color}"/><text x="320" y="200" font-family="sans-serif" font-size="46" font-weight="700" fill="#fff" text-anchor="middle">${esc}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function TileRenderer(simpleText, onSelectCommand, art) {
     return {
         tileRenderer: {
+            ...(art ? {
+                header: {
+                    tileHeaderRenderer: {
+                        thumbnail: { thumbnails: [{ url: ActionTileArt(simpleText, art), width: 640, height: 360 }] }
+                    }
+                }
+            } : {}),
             contentType: "TILE_CONTENT_TYPE_VIDEO",
             metadata: {
                 tileMetadataRenderer: {
