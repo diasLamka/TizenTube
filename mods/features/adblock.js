@@ -162,6 +162,16 @@ JSON.parse = function () {
         const section = r.contents.tvBrowseRenderer.content.tvSecondaryNavRenderer.sections[i].tvSecondaryNavSectionRenderer;
         if (!section || !section.tabs) continue;
 
+        // The same channel can be listed twice in the Subscriptions sidebar.
+        const seenChannels = new Set();
+        section.tabs = section.tabs.filter((tab) => {
+          const id = tab?.tabRenderer?.endpoint?.browseEndpoint?.browseId;
+          if (!id || !/^UC/.test(id)) return true;
+          if (seenChannels.has(id)) return false;
+          seenChannels.add(id);
+          return true;
+        });
+
         if (configRead('sortSubscriptionsByAlphabet')) {
           section.tabs.sort((a, b) => {
             if (a.tabRenderer.selected && !b.tabRenderer.selected) return -1;
