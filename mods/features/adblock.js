@@ -222,11 +222,8 @@ JSON.parse = function () {
       processShelves(r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents, false);
       if (window.queuedVideos?.videos.length > 0) {
         // Clean shelf: only the queued videos. Management lives in each tile's long-press menu.
-        const queuedVideosClone = window.queuedVideos.videos.map((v, qi, all) => {
+        const queuedVideosClone = window.queuedVideos.videos.map((v) => {
           const copy = JSON.parse(JSON.stringify(v));
-          // Make it obvious this row is the queue: "▶ File 2/5 · title".
-          const qTitle = copy?.tileRenderer?.metadata?.tileMetadataRenderer?.title;
-          if (qTitle?.simpleText) qTitle.simpleText = `${t('extras.queue.title')} ${qi + 1}/${all.length} · ${qTitle.simpleText}`;
           const menuItems = copy?.tileRenderer?.onLongPressCommand?.showMenuCommand?.menu?.menuRenderer?.items;
           if (Array.isArray(menuItems)) {
             for (const [label, action] of [[t('extras.queue.manage'), 'TTX_QUEUE_MENU'], [t('player.queue.clear'), 'CLEAR_QUEUE']]) {
@@ -238,6 +235,8 @@ JSON.parse = function () {
           }
           return copy;
         });
+        queuedVideosClone.unshift(TileRenderer(t('player.queue.clear'), { customAction: { action: 'CLEAR_QUEUE' } }));
+        queuedVideosClone.unshift(TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }));
         r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents.unshift(ShelfRenderer(
           t('player.queue.title'),
           queuedVideosClone,
