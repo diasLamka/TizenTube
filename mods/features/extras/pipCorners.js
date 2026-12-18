@@ -7,8 +7,6 @@
 const RADIUS = 1.4;
 const BORDER = 0.65;
 
-import { showToast } from '../../ui/ytUI.js';
-
 let frame = null;
 let reported = false;
 let rounded = null;
@@ -26,7 +24,11 @@ function update() {
     if (window.isPipPlaying && !reported) {
         reported = true;
         const box = video && video.getBoundingClientRect();
-        showToast('Mini lecteur', `cadre : ${rect ? 'oui' : 'non'} / video ${box ? Math.round(box.left) + ',' + Math.round(box.top) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height) : '?'} / ecran ${window.innerWidth}x${window.innerHeight}`);
+        const note = document.createElement('div');
+        note.setAttribute('style', 'position:fixed;left:1vw;top:1vw;z-index:99999;padding:0.6vw 1vw;background:#c00;color:#fff;font:2vw Roboto,sans-serif;');
+        note.textContent = 'Mini lecteur - ' + `cadre : ${rect ? 'oui' : 'non'} / video ${box ? Math.round(box.left) + ',' + Math.round(box.top) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height) : '?'} / ecran ${window.innerWidth}x${window.innerHeight}`;
+        document.body.appendChild(note);
+        setTimeout(() => note.remove(), 60000);
     }
     if (!window.isPipPlaying) reported = false;
     const unit = window.innerWidth / 100;
