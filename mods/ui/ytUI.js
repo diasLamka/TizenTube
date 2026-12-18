@@ -387,7 +387,7 @@ function overlayMessageRenderer(simpleText) {
     }
 }
 
-function ShelfRenderer(simpleText, items, selectedIndex = 0) {
+function ShelfRenderer(simpleText, items, selectedIndex = 0, visibleItemCount = 3) {
     return {
         shelfRenderer: {
             shelfHeaderRenderer: {
@@ -400,7 +400,7 @@ function ShelfRenderer(simpleText, items, selectedIndex = 0) {
                 horizontalListRenderer: {
                     items,
                     selectedIndex,
-                    visibleItemCount: 3
+                    visibleItemCount
                 }
             }
         }
