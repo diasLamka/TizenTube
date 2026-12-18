@@ -235,14 +235,23 @@ JSON.parse = function () {
           }
           return copy;
         });
-        queuedVideosClone.unshift(TileRenderer(t('player.queue.clear'), { customAction: { action: 'CLEAR_QUEUE' } }, 'queue-clear.svg'));
-        queuedVideosClone.unshift(TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }, 'queue-manage.svg'));
-        r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents.push(ShelfRenderer(
+        const queueShelves = r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents;
+        // Small buttons row, then the queued videos right below it (both at the bottom).
+        queueShelves.push(ShelfRenderer(
           t('player.queue.title'),
+          [
+            TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }, 'queue-manage.svg'),
+            TileRenderer(t('player.queue.clear'), { customAction: { action: 'CLEAR_QUEUE' } }, 'queue-clear.svg')
+          ],
+          0,
+          6
+        ));
+        const lastQueued = queuedVideosClone.findIndex(v => videoIdOf(v) === window.queuedVideos.lastVideoId);
+        queueShelves.push(ShelfRenderer(
+          t('extras.queue.title'),
           queuedVideosClone,
-          queuedVideosClone.findIndex(v => videoIdOf(v) === window.queuedVideos.lastVideoId) !== -1 ?
-            queuedVideosClone.findIndex(v => videoIdOf(v) === window.queuedVideos.lastVideoId)
-            : 0
+          lastQueued !== -1 ? lastQueued : 0,
+          4
         ));
       }
     }
