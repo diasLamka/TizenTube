@@ -468,7 +468,11 @@ function processShelves(shelves, shouldAddPreviews = true, homeExtras = false) {
   // En tête de l'accueil : la file d'attente et les statistiques, sans passer par les réglages.
   if (homeExtras && isHomePage()) {
     const shelf = homeShelf();
-    if (shelf) shelves.unshift(shelf);
+    if (shelf) {
+      // Juste après la première étagère : en tête, elle fait disparaître « Recommandations ».
+      const first = shelves.findIndex((other) => other?.shelfRenderer?.content?.horizontalListRenderer?.items);
+      shelves.splice(first === -1 ? 0 : first + 1, 0, shelf);
+    }
   }
 }
 
