@@ -165,10 +165,16 @@ JSON.parse = function () {
         // The same channel can be listed twice in the Subscriptions sidebar.
         const seenChannels = new Set();
         section.tabs = section.tabs.filter((tab) => {
-          const id = tab?.tabRenderer?.endpoint?.browseEndpoint?.browseId;
-          if (!id || !/^UC/.test(id)) return true;
-          if (seenChannels.has(id)) return false;
-          seenChannels.add(id);
+          const tr = tab?.tabRenderer;
+          if (!tr) return true;
+          // Same name + same avatar = same channel (the browse id is not reliable here).
+          const { content: _content, ...meta } = tr;
+          const json = JSON.stringify(meta);
+          const avatar = json.match(/"url":"([^"]+)"/)?.[1];
+          if (!avatar) return true;
+          const key = `${JSON.stringify(tr.title)}|${avatar}`;
+          if (seenChannels.has(key)) return false;
+          seenChannels.add(key);
           return true;
         });
 
