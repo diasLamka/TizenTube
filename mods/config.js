@@ -101,6 +101,10 @@ export const defaultConfig = {
   savedQueues: [],
   watchStats: {},
   enableHomeRanking: true,
+  watchHistory: [],
+  recentSearches: [],
+  seenVideos: {},
+  subsInbox: false,
 };
 
 let localConfig;
