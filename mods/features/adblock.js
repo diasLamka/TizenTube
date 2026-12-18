@@ -423,22 +423,8 @@ function stripAds(shelves) {
   }
 }
 
-// TEMP-DEBUG
-function ttxDbg(tag, shelves) {
-  try {
-    const name = (sh) => {
-      const r = sh && sh.shelfRenderer;
-      const title = r && r.shelfHeaderRenderer && r.shelfHeaderRenderer.title;
-      const text = title ? (title.simpleText || (title.runs && title.runs[0] && title.runs[0].text) || '') : '';
-      const items = r && r.content && r.content.horizontalListRenderer && r.content.horizontalListRenderer.items;
-      return (text || Object.keys(sh || {})[0]) + '#' + (items ? items.length : '-');
-    };
-    fetch('https://ttdbg.example.invalid/' + tag + '/' + encodeURIComponent(shelves.map(name).join(' | ') + ' @' + location.hash)).catch(() => {});
-  } catch (e) { /* diagnostic */ }
-}
 
 function processShelves(shelves, shouldAddPreviews = true, homeExtras = false) {
-  if (homeExtras) ttxDbg('in', shelves);
   stripAds(shelves);
   // Seule la première étagère de l'accueil est classée d'après le temps regardé.
   let ranked = !shouldAddPreviews;
@@ -483,13 +469,9 @@ function processShelves(shelves, shouldAddPreviews = true, homeExtras = false) {
   // En tête de l'accueil : la file d'attente et les statistiques, sans passer par les réglages.
   if (homeExtras && isHomePage()) {
     const shelf = homeShelf();
-    if (shelf) {
-      // Juste après la première étagère : en tête, elle fait disparaître « Recommandations ».
-      const first = shelves.findIndex((other) => other?.shelfRenderer?.content?.horizontalListRenderer?.items);
-      shelves.splice(first === -1 ? 0 : first + 1, 0, shelf);
-    }
+    // Tout en bas : placée avant d'autres étagères, elle fait disparaître « Recommandations ».
+    if (shelf) shelves.push(shelf);
   }
-  if (homeExtras) ttxDbg('out', shelves);
 }
 
 function addPreviews(items) {
