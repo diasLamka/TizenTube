@@ -7,6 +7,8 @@ import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
 import { rememberChannel, currentVideo } from './extras/player.js';
+import { rankShelf } from './extras/watchStats.js';
+import { videoIdOf } from './extras/queueLogic.js';
 import { linkComments } from './extras/commentLinks.js';
 import { addPlayerButtons } from './extras/playerButtons.js';
 
@@ -209,11 +211,18 @@ JSON.parse = function () {
               action: 'CLEAR_QUEUE'
             }
           }));
+        queuedVideosClone.unshift(TileRenderer(
+          t('extras.queue.manage'),
+          {
+            customAction: {
+              action: 'TTX_QUEUE_MENU'
+            }
+          }));
         r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents.unshift(ShelfRenderer(
           t('player.queue.title'),
           queuedVideosClone,
-          queuedVideosClone.findIndex(v => v.contentId === window.queuedVideos.lastVideoId) !== -1 ?
-            queuedVideosClone.findIndex(v => v.contentId === window.queuedVideos.lastVideoId)
+          queuedVideosClone.findIndex(v => videoIdOf(v) === window.queuedVideos.lastVideoId) !== -1 ?
+            queuedVideosClone.findIndex(v => videoIdOf(v) === window.queuedVideos.lastVideoId)
             : 0
         ));
       }
@@ -413,6 +422,8 @@ function stripAds(shelves) {
 
 function processShelves(shelves, shouldAddPreviews = true) {
   stripAds(shelves);
+  // Seule la première étagère de l'accueil est classée d'après le temps regardé.
+  let ranked = !shouldAddPreviews;
   // Sur une copie : des rangées sont retirées pendant le parcours.
   for (const shelve of shelves.slice()) {
     if (shelve.shelfRenderer) {
@@ -423,6 +434,10 @@ function processShelves(shelves, shouldAddPreviews = true) {
       const list = shelve.shelfRenderer.content.horizontalListRenderer;
       const total = list.items.length;
       list.items = filterBlocked(list.items);
+      if (!ranked && list.items.length) {
+        ranked = true;
+        list.items = rankShelf(list.items);
+      }
       if (total && !list.items.length) {
         shelves.splice(shelves.indexOf(shelve), 1);
         continue;

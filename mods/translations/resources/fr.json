@@ -337,6 +337,41 @@
     },
     "extras": {
         "title": "Mes ajouts",
+        "queue": {
+            "title": "File d'attente",
+            "hint": "Réordonner, enregistrer, reprendre",
+            "manage": "Gérer la file d'attente",
+            "empty": "La file d'attente est vide.",
+            "resume": "Reprendre la file",
+            "resumeAt": "{{title}} · à {{time}}",
+            "playNow": "Lire maintenant",
+            "up": "Monter",
+            "down": "Descendre",
+            "remove": "Retirer de la file",
+            "removed": "Vidéo retirée de la file.",
+            "clear": "Vider la file",
+            "save": "Enregistrer la file",
+            "nameIt": "Nom de la file",
+            "savedAs": "File enregistrée : {{name}}",
+            "saved": "Files enregistrées",
+            "noSaved": "Aucune file enregistrée.",
+            "count": "{{count}} vidéos",
+            "load": "Remplacer la file par celle-ci et lire",
+            "append": "Ajouter à la file",
+            "delete": "Supprimer cette file enregistrée",
+            "loaded": "{{count}} vidéos dans la file.",
+            "appended": "{{count}} vidéos ajoutées."
+        },
+        "stats": {
+            "title": "Chaînes les plus regardées",
+            "total": "Temps total : {{time}}",
+            "empty": "Pas encore de statistiques : elles se remplissent pendant la lecture.",
+            "reset": "Réinitialiser les statistiques",
+            "done": "Statistiques effacées."
+        },
+        "ranking": {
+            "toggle": "Accueil classé selon mes habitudes"
+        },
         "off": "Désactivé",
         "appliesNextLoad": "Pris en compte au prochain chargement de la page.",
         "select": {

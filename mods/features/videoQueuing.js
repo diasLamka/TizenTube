@@ -4,6 +4,10 @@ window.queuedVideos = {
 };
 
 import resolveCommand from '../resolveCommand.js';
+import { restoreQueue, saveQueue } from './extras/queue.js';
+import { videoIdOf } from './extras/queueLogic.js';
+
+restoreQueue();
 
 function addListener() {
     const videoPlayer = document.querySelector('.html5-video-player');
@@ -54,8 +58,9 @@ function addListener() {
             }
         } else if (playerStateObject.isPlaying) {
             document.getElementById('container').style.setProperty('opacity', '1', 'important');
-            if (window.queuedVideos.videos.find(v => v.contentId === videoData.video_id)) {
+            if (window.queuedVideos.videos.find(v => videoIdOf(v) === videoData.video_id) && window.queuedVideos.lastVideoId !== videoData.video_id) {
                 window.queuedVideos.lastVideoId = videoData.video_id;
+                saveQueue();
             }
         }
     });

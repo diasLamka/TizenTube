@@ -334,6 +334,41 @@
     },
     "extras": {
         "title": "My additions",
+        "queue": {
+            "title": "Queue",
+            "hint": "Reorder, save, resume",
+            "manage": "Manage the queue",
+            "empty": "The queue is empty.",
+            "resume": "Resume the queue",
+            "resumeAt": "{{title}} · at {{time}}",
+            "playNow": "Play now",
+            "up": "Move up",
+            "down": "Move down",
+            "remove": "Remove from the queue",
+            "removed": "Video removed from the queue.",
+            "clear": "Clear the queue",
+            "save": "Save the queue",
+            "nameIt": "Queue name",
+            "savedAs": "Queue saved: {{name}}",
+            "saved": "Saved queues",
+            "noSaved": "No saved queue.",
+            "count": "{{count}} videos",
+            "load": "Replace the queue with this one and play",
+            "append": "Add to the queue",
+            "delete": "Delete this saved queue",
+            "loaded": "{{count}} videos in the queue.",
+            "appended": "{{count}} videos added."
+        },
+        "stats": {
+            "title": "Most watched channels",
+            "total": "Total time: {{time}}",
+            "empty": "No statistics yet: they fill in while you watch.",
+            "reset": "Reset statistics",
+            "done": "Statistics cleared."
+        },
+        "ranking": {
+            "toggle": "Home ranked by my habits"
+        },
         "off": "Off",
         "appliesNextLoad": "Applies the next time the page loads.",
         "select": {

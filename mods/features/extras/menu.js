@@ -17,6 +17,8 @@ import { REWIND_CHOICES, rewindLabel, undoJump } from './jumps.js';
 import { activeGroup, maxMinutes } from './feedFilters.js';
 import { unfinishedList } from './unfinished.js';
 import { libraryActions, durationLabel } from './libraryMenus.js';
+import { queueActions } from './queueMenus.js';
+import { queueSummary } from './queue.js';
 import { toolActions } from './toolMenus.js';
 import { SEEK_CHOICES, seekLabel, isLooping, toggleLoop, restartVideo } from './playback.js';
 import { applyOriginalAudio } from './originalAudio.js';
@@ -32,6 +34,8 @@ function mainMenu(update, selected) {
     const open = (title, action, subtitle, icon) => ({ action, item: submenu(title, action, subtitle, icon) });
     const onOff = (value) => t(value ? 'extras.on' : 'extras.off');
     const entries = [
+        open(t('extras.queue.title'), 'TTX_QUEUE_MENU', String(queueSummary().length), 'SKIP_NEXT'),
+        open(t('extras.stats.title'), 'TTX_STATS_MENU', undefined, 'TIMER'),
         open(t('extras.unfinished.title'), 'TTX_UNFINISHED_MENU', String(unfinishedList().length), 'SKIP_NEXT'),
         open(t('extras.time.title'), 'TTX_TIME_MENU', durationLabel(maxMinutes()), 'TIMER'),
         open(t('extras.groups.title'), 'TTX_GROUPS_MENU', activeGroup() || t('extras.groups.showAll'), 'EYE_OFF'),
@@ -69,6 +73,9 @@ export function settingsEntries(group) {
             entry(t('extras.speed.saved'), 'TTX_SPEEDS_MENU', count(Object.keys(configRead('channelSpeeds'))), 'SLOW_MOTION_VIDEO')
         ],
         interface: () => [
+            entry(t('extras.queue.title'), 'TTX_QUEUE_MENU', count(queueSummary()), 'SKIP_NEXT'),
+            entry(t('extras.stats.title'), 'TTX_STATS_MENU', undefined, 'TIMER'),
+            { name: t('extras.ranking.toggle'), icon: 'SETTINGS', value: 'enableHomeRanking' },
             entry(t('extras.unfinished.title'), 'TTX_UNFINISHED_MENU', String(unfinishedList().length), 'SKIP_NEXT'),
             entry(t('extras.time.title'), 'TTX_TIME_MENU', durationLabel(maxMinutes()), 'TIMER'),
             entry(t('extras.groups.title'), 'TTX_GROUPS_MENU', activeGroup() || t('extras.groups.showAll'), 'EYE_OFF'),
@@ -300,6 +307,7 @@ function restoreMenu() {
 
 const actions = {
     ...libraryActions,
+    ...queueActions,
     ...toolActions,
     TTX_MENU: () => mainMenu(false),
     TTX_VIDEO_MORE: (items) => show(t('player.moreOptions'), '', items, 'ttx-video-more', false),
