@@ -33,3 +33,13 @@ test('une reponse sans barre de lecteur n\'est pas touchee', () => {
     assert.equal(addPlayerButtons(r, () => true, render), 0);
     assert.deepEqual(r, { contents: {} });
 });
+
+test('le bouton mini lecteur devient image dans l\'image selon le reglage', () => {
+    const find = (r) => r.transportControls.transportControlsRenderer.engagementActions.find((i) => i.type === 'TRANSPORT_CONTROLS_BUTTON_TYPE_PIP');
+    const a = response();
+    addPlayerButtons(a, (key) => key === 'enableMPButton', render);
+    assert.equal(find(a).button.buttonRenderer.command.customAction.action, 'ENTER_MP');
+    const b = response();
+    addPlayerButtons(b, (key) => key === 'enableMPButton' || key === 'enableSwapMPWithPIP', render);
+    assert.equal(find(b).button.buttonRenderer.command.customAction.action, 'ENTER_PIP');
+});
