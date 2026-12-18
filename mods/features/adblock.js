@@ -9,6 +9,7 @@ import { filterBlocked, itemInfo } from './extras/blocklist.js';
 import { rememberChannel, currentVideo } from './extras/player.js';
 import { rankShelf } from './extras/watchStats.js';
 import { homeShelf, isHomePage } from './extras/homeShelf.js';
+import { markPageSeen } from './extras/lateStart.js';
 import { videoIdOf } from './extras/queueLogic.js';
 import { linkComments } from './extras/commentLinks.js';
 import { addPlayerButtons } from './extras/playerButtons.js';
@@ -28,6 +29,7 @@ JSON.parse = function () {
   try {
     linkComments(r, arguments[0], null, () => currentVideo().id);
     addPlayerButtons(r, configRead, (shortcut) => ButtonRenderer(false, t(shortcut.label), shortcut.icon, { customAction: { action: shortcut.action } }));
+    if (r?.contents?.tvBrowseRenderer) markPageSeen();
     const adBlockEnabled = configRead('enableAdBlock');
     const signinReminderEnabled = configRead('enableSigninReminder');
 
