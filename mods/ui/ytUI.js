@@ -415,7 +415,7 @@ function TileRenderer(simpleText, onSelectCommand, art, contentType = "TILE_CONT
             ...(art ? {
                 header: {
                     tileHeaderRenderer: {
-                        thumbnail: { thumbnails: [{ url: TILE_ART_BASE + art, width: 640, height: 360 }] }
+                        thumbnail: { thumbnails: [{ url: TILE_ART_BASE + art, width: 640, height: art === 'queue-bar.svg' ? 70 : 360 }] }
                     }
                 }
             } : {}),
