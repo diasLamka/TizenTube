@@ -84,7 +84,7 @@ JSON.parse = function () {
           if (shelve.shelfRenderer && shelve.shelfRenderer.content?.horizontalListRenderer?.items) {
             shelve.shelfRenderer.content.horizontalListRenderer.items =
               shelve.shelfRenderer.content.horizontalListRenderer.items.filter(
-                (item) => !item.adSlotRenderer
+                (item) => !isAdItem(item)
               );
           }
         }
@@ -98,6 +98,7 @@ JSON.parse = function () {
         ?.gridRenderer?.items
     ) {
       const grid = r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.gridRenderer;
+      if (adBlockEnabled) grid.items = grid.items.filter((item) => !isAdItem(item));
       grid.items = filterBlocked(grid.items);
       addLongPress(grid.items);
     }
@@ -368,6 +369,24 @@ function containsAd(node, depth = 0) {
     if (AD_MARKER.test(key) || containsAd(node[key], depth + 1)) return true;
   }
   return false;
+}
+
+
+// Tuile « Commandité » / « Sponsored » : l'étiquette est un texte exact dans les métadonnées de la tuile.
+const SPONSORED_LABEL = /^(Commandité|Sponsorisé|Sponsored|Anzeige|Patrocinado|Annuncio)$/i;
+
+function isSponsored(node, depth = 0) {
+  if (!node || typeof node !== 'object' || depth > 12) return false;
+  if (Array.isArray(node)) return node.some((child) => isSponsored(child, depth + 1));
+  for (const key of Object.keys(node)) {
+    const value = node[key];
+    if (typeof value === 'string' ? SPONSORED_LABEL.test(value.trim()) : isSponsored(value, depth + 1)) return true;
+  }
+  return false;
+}
+
+function isAdItem(item) {
+  return !!item && (!!item.adSlotRenderer || containsAd(item) || isSponsored(item));
 }
 
 function processShelves(shelves, shouldAddPreviews = true) {
