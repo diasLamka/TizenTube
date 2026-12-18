@@ -12,7 +12,10 @@ let reported = false;
 let rounded = null;
 
 function pipRect(video) {
-    if (!window.isPipPlaying || !video) return null;
+    if (!video) return null;
+    // Le mini lecteur place la vidéo en bas à droite (pictureInPicture.js) ; le drapeau isPipPlaying peut être remis à faux entre-temps.
+    const placed = video.style.left === '68vw' && video.style.top === '68vh';
+    if (!placed && !window.isPipPlaying) return null;
     const rect = video.getBoundingClientRect();
     // Pendant le passage en plein écran, la vidéo grandit avant que l'état ne change.
     return rect.width && rect.width < window.innerWidth / 2 ? rect : null;
@@ -21,16 +24,16 @@ function pipRect(video) {
 function update() {
     const video = document.querySelector('video');
     const rect = pipRect(video);
-    if (window.isPipPlaying && !reported) {
+    if (rect && !reported) {
         reported = true;
         const box = video && video.getBoundingClientRect();
         const note = document.createElement('div');
         note.setAttribute('style', 'position:fixed;left:1vw;top:1vw;z-index:99999;padding:0.6vw 1vw;background:#c00;color:#fff;font:2vw Roboto,sans-serif;');
-        note.textContent = 'Mini lecteur - ' + `cadre : ${rect ? 'oui' : 'non'} / video ${box ? Math.round(box.left) + ',' + Math.round(box.top) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height) : '?'} / ecran ${window.innerWidth}x${window.innerHeight}`;
+        note.textContent = 'Mini lecteur - ' + `cadre actif / drapeau ${window.isPipPlaying} / video ${box ? Math.round(box.left) + ',' + Math.round(box.top) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height) : '?'} / ecran ${window.innerWidth}x${window.innerHeight}`;
         document.body.appendChild(note);
         setTimeout(() => note.remove(), 60000);
     }
-    if (!window.isPipPlaying) reported = false;
+    if (!rect) reported = false;
     const unit = window.innerWidth / 100;
 
     if (rounded && (!rect || rounded !== video)) {
