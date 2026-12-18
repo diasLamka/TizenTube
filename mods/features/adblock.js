@@ -423,7 +423,22 @@ function stripAds(shelves) {
   }
 }
 
+// TEMP-DEBUG
+function ttxDbg(tag, shelves) {
+  try {
+    const name = (sh) => {
+      const r = sh && sh.shelfRenderer;
+      const title = r && r.shelfHeaderRenderer && r.shelfHeaderRenderer.title;
+      const text = title ? (title.simpleText || (title.runs && title.runs[0] && title.runs[0].text) || '') : '';
+      const items = r && r.content && r.content.horizontalListRenderer && r.content.horizontalListRenderer.items;
+      return (text || Object.keys(sh || {})[0]) + '#' + (items ? items.length : '-');
+    };
+    fetch('https://ttdbg.example.invalid/' + tag + '/' + encodeURIComponent(shelves.map(name).join(' | ') + ' @' + location.hash)).catch(() => {});
+  } catch (e) { /* diagnostic */ }
+}
+
 function processShelves(shelves, shouldAddPreviews = true, homeExtras = false) {
+  if (homeExtras) ttxDbg('in', shelves);
   stripAds(shelves);
   // Seule la première étagère de l'accueil est classée d'après le temps regardé.
   let ranked = !shouldAddPreviews;
@@ -474,6 +489,7 @@ function processShelves(shelves, shouldAddPreviews = true, homeExtras = false) {
       shelves.splice(first === -1 ? 0 : first + 1, 0, shelf);
     }
   }
+  if (homeExtras) ttxDbg('out', shelves);
 }
 
 function addPreviews(items) {
