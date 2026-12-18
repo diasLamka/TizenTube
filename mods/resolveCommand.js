@@ -9,6 +9,7 @@ import { requestNextAndNavigateChannel, getFeedbackPanelTokens, sendFeedbackToke
 import qrcode from 'qrcode-npm';
 import showGuideSettings from './ui/sidebarModification.js';
 import { extrasAction, playerMenuButtons } from './features/extras/menu.js';
+import { saveQueue } from './features/extras/queue.js';
 import { submenu } from './features/extras/menuKit.js';
 import { splitVideoSettings, closingBoth } from './features/extras/videoSettings.js';
 
@@ -228,10 +229,13 @@ function customAction(action, parameters) {
             break;
         case 'ADD_TO_QUEUE':
             window.queuedVideos.videos.push(parameters);
+            saveQueue();
             showToast('TizenTube', t('toasts.videoAddedToQueue'));
             break;
         case 'CLEAR_QUEUE':
             window.queuedVideos.videos = [];
+            window.queuedVideos.lastVideoId = null;
+            saveQueue();
             showToast('TizenTube', t('toasts.videoQueueCleared'));
             break;
         case 'CHECK_FOR_UPDATES':

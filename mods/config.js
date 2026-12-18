@@ -97,6 +97,10 @@ export const defaultConfig = {
   nightMode: false,
   nightModeBoost: false,
   keyActions: {},
+  queueState: { videos: [], lastVideoId: null },
+  savedQueues: [],
+  watchStats: {},
+  enableHomeRanking: true,
 };
 
 let localConfig;
