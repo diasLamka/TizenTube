@@ -200,6 +200,29 @@ function visit(node, stats, depth) {
     Object.keys(node).forEach((key) => visit(node[key], stats, depth + 1));
 }
 
+import { chaptersFromText } from './lists.js';
+
+// Chapitres trouvés dans les commentaires (une liste d'horodatages), par vidéo.
+const chapters = {};
+export const chaptersOf = (videoId) => (chapters[videoId] || []).slice();
+
+function collectChapters(node, videoId, depth) {
+    if (depth > 40 || node === null || typeof node !== 'object') return;
+    if (Array.isArray(node.runs)) {
+        const joined = node.runs.map((run) => (run && run.text) || '').join('');
+        const found = chaptersFromText(joined);
+        if (found.length > (chapters[videoId] || []).length) chapters[videoId] = found;
+    }
+    Object.keys(node).forEach((key) => {
+        const value = node[key];
+        if (typeof value === 'string') {
+            if (value.indexOf(':') === -1 || value.indexOf('\n') === -1) return;
+            const found = chaptersFromText(value);
+            if (found.length > (chapters[videoId] || []).length) chapters[videoId] = found;
+        } else collectChapters(value, videoId, depth + 1);
+    });
+}
+
 const MARKERS = ['commentEntityPayload', 'commentRenderer', 'commentThreadRenderer', 'commentViewModel', 'commentsEntryPoint'];
 
 // Les liens de vidéos et de playlists trouvés dans les commentaires, par vidéo. Le texte d'un commentaire
@@ -242,6 +265,7 @@ export function linkComments(response, text, report, videoId) {
         collect(response, id, 0, out);
         if (out.added && !before && report) report(`${found[id].length} lien(s) YouTube dans les commentaires : sous le commentaire, ou réglages de la vidéo.`);
     }
+    if (id) collectChapters(response, id, 0);
     visit(response, { seen: 0, added: 0 }, 0);
     return response;
 }

@@ -6,6 +6,7 @@ import { findFeedbackToken } from '../utils/innerTubeCalls.js';
 import { PatchSettings } from '../ui/customYTSettings.js';
 import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
+import { inboxFilter } from './extras/inbox.js';
 import { rememberChannel, currentVideo } from './extras/player.js';
 import { rankShelf } from './extras/watchStats.js';
 import { markPageSeen } from './extras/lateStart.js';
@@ -199,7 +200,7 @@ JSON.parse = function () {
           }
           if (content?.gridRenderer?.items) {
             if (adBlockEnabled) content.gridRenderer.items = content.gridRenderer.items.filter((item) => !isAdItem(item));
-            content.gridRenderer.items = filterBlocked(content.gridRenderer.items);
+            content.gridRenderer.items = inboxFilter(filterBlocked(content.gridRenderer.items));
             addLongPress(content.gridRenderer.items);
           }
         }

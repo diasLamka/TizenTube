@@ -598,6 +598,35 @@
                 "SHARE": "Share (QR code)",
                 "TTX_MENU": "My additions"
             }
+        },
+        "resume": {
+            "title": "Resume where I left off",
+            "none": "Nothing to resume"
+        },
+        "history": {
+            "title": "Local history",
+            "hint": "The last 50 videos watched on this box",
+            "empty": "No video in the history.",
+            "clear": "Clear history"
+        },
+        "searches": {
+            "title": "Recent searches",
+            "empty": "No recent search.",
+            "clear": "Clear searches"
+        },
+        "inbox": {
+            "title": "Subscriptions inbox",
+            "hint": "Hides the videos already marked as seen",
+            "toggle": "Hide seen videos",
+            "markAll": "Mark all as seen",
+            "reset": "Show everything again",
+            "seen": "{{count}} seen video(s)",
+            "marked": "{{count}} video(s) marked as seen"
+        },
+        "chapters": {
+            "title": "Chapters (comments)",
+            "hint": "Timestamps found in the comments",
+            "none": "Open the comments so I can look for chapters."
         }
     }
 }

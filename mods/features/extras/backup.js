@@ -7,7 +7,7 @@ export const BACKUP_FILE = 'settings.json';
 
 // La bibliothèque de QR codes s'arrête à la version 10, soit 271 octets.
 const PART_LIMIT = 260;
-const SKIPPED = ['captionRawKeyBackups', 'captionStyleSettings', 'dontCheckUpdateUntil', 'lastAnnouncementCheck', 'enableUpdater', 'unfinished', 'watchStats', 'queueState'];
+const SKIPPED = ['captionRawKeyBackups', 'captionStyleSettings', 'dontCheckUpdateUntil', 'lastAnnouncementCheck', 'enableUpdater', 'unfinished', 'watchStats', 'queueState', 'watchHistory', 'recentSearches', 'seenVideos'];
 
 const isPlainObject = (value) => !!value && typeof value === 'object' && !Array.isArray(value);
 

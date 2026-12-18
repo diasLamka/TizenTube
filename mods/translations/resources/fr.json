@@ -601,6 +601,35 @@
                 "SHARE": "Partager (QR code)",
                 "TTX_MENU": "Mes ajouts"
             }
+        },
+        "resume": {
+            "title": "Reprendre là où j'en étais",
+            "none": "Aucune vidéo à reprendre"
+        },
+        "history": {
+            "title": "Historique local",
+            "hint": "Les 50 dernières vidéos regardées sur cette box",
+            "empty": "Aucune vidéo dans l'historique.",
+            "clear": "Effacer l'historique"
+        },
+        "searches": {
+            "title": "Recherches récentes",
+            "empty": "Aucune recherche récente.",
+            "clear": "Effacer les recherches"
+        },
+        "inbox": {
+            "title": "Abonnements : boîte de réception",
+            "hint": "Masque les vidéos déjà marquées comme vues",
+            "toggle": "Masquer les vidéos vues",
+            "markAll": "Marquer tout comme vu",
+            "reset": "Tout réafficher",
+            "seen": "{{count}} vidéo(s) vue(s)",
+            "marked": "{{count}} vidéo(s) marquée(s) comme vues"
+        },
+        "chapters": {
+            "title": "Chapitres (commentaires)",
+            "hint": "Horodatages trouvés dans les commentaires",
+            "none": "Ouvre les commentaires pour que j'y cherche des chapitres."
         }
     }
 }
