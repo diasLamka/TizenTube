@@ -221,21 +221,20 @@ JSON.parse = function () {
       }
       processShelves(r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents, false);
       if (window.queuedVideos?.videos.length > 0) {
-        const queuedVideosClone = window.queuedVideos.videos.slice();
-        queuedVideosClone.unshift(TileRenderer(
-          t('player.queue.clear'),
-          {
-            customAction: {
-              action: 'CLEAR_QUEUE'
+        // Clean shelf: only the queued videos. Management lives in each tile's long-press menu.
+        const queuedVideosClone = window.queuedVideos.videos.map((v) => {
+          const copy = JSON.parse(JSON.stringify(v));
+          const menuItems = copy?.tileRenderer?.onLongPressCommand?.showMenuCommand?.menu?.menuRenderer?.items;
+          if (Array.isArray(menuItems)) {
+            for (const [label, action] of [[t('extras.queue.manage'), 'TTX_QUEUE_MENU'], [t('player.queue.clear'), 'CLEAR_QUEUE']]) {
+              menuItems.push(MenuServiceItemRenderer(label, {
+                clickTrackingParams: null,
+                playlistEditEndpoint: { customAction: { action } }
+              }));
             }
-          }, '#b3261e'));
-        queuedVideosClone.unshift(TileRenderer(
-          t('extras.queue.manage'),
-          {
-            customAction: {
-              action: 'TTX_QUEUE_MENU'
-            }
-          }, '#1a5fb4'));
+          }
+          return copy;
+        });
         r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents.unshift(ShelfRenderer(
           t('player.queue.title'),
           queuedVideosClone,
