@@ -168,7 +168,9 @@ JSON.parse = function () {
 
         for (let j = 0; j < section.tabs.length; j++) {
           const tab = section.tabs[j];
-          const content = tab.tabRenderer.content?.tvSurfaceContentRenderer?.content;
+          const surface = tab.tabRenderer.content?.tvSurfaceContentRenderer;
+          if (adBlockEnabled && surface?.header && containsAd(surface.header)) delete surface.header;
+          const content = surface?.content;
           if (content?.sectionListRenderer?.contents) {
             const index = section.tabs.indexOf(tab);
             const clone = content.sectionListRenderer.contents;
@@ -176,6 +178,7 @@ JSON.parse = function () {
             section.tabs[index].tabRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents = clone;
           }
           if (content?.gridRenderer?.items) {
+            if (adBlockEnabled) content.gridRenderer.items = content.gridRenderer.items.filter((item) => !isAdItem(item));
             content.gridRenderer.items = filterBlocked(content.gridRenderer.items);
             addLongPress(content.gridRenderer.items);
           }
@@ -393,7 +396,23 @@ function isAdItem(item) {
   return !!item && (!!item.adSlotRenderer || containsAd(item) || isSponsored(item));
 }
 
+// Retire les annonces d'une liste de rangées : tuiles publicitaires dans les étagères,
+// bandeaux et emplacements publicitaires parmi les rangées.
+function stripAds(shelves) {
+  if (!configRead('enableAdBlock')) return;
+  for (const shelve of shelves.slice()) {
+    if (!shelve) continue;
+    const list = shelve.shelfRenderer?.content?.horizontalListRenderer;
+    if (list?.items) {
+      list.items = list.items.filter((item) => !isAdItem(item));
+    } else if (shelve.adSlotRenderer || containsAd(shelve)) {
+      shelves.splice(shelves.indexOf(shelve), 1);
+    }
+  }
+}
+
 function processShelves(shelves, shouldAddPreviews = true) {
+  stripAds(shelves);
   // Sur une copie : des rangées sont retirées pendant le parcours.
   for (const shelve of shelves.slice()) {
     if (shelve.shelfRenderer) {
