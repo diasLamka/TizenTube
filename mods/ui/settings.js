@@ -757,6 +757,11 @@ export default function modernUI(update, parameters) {
                             name: t('settings.options.uiSettings.options.clock.options.clockHideWhenVideoPlaying'),
                             icon: 'EYE_OFF',
                             value: 'clockHideWhenVideoPlaying'
+                        },
+                        {
+                            name: t('settings.options.uiSettings.options.clock.options.clockAdaptiveColor'),
+                            icon: 'TIMER',
+                            value: 'clockAdaptiveColor'
                         }
                     ]
                 },
