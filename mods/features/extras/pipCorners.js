@@ -7,7 +7,10 @@
 const RADIUS = 1.4;
 const BORDER = 0.65;
 
+import { showToast } from '../../ui/ytUI.js';
+
 let frame = null;
+let reported = false;
 let rounded = null;
 
 function pipRect(video) {
@@ -20,6 +23,12 @@ function pipRect(video) {
 function update() {
     const video = document.querySelector('video');
     const rect = pipRect(video);
+    if (window.isPipPlaying && !reported) {
+        reported = true;
+        const box = video && video.getBoundingClientRect();
+        showToast('Mini lecteur', `cadre : ${rect ? 'oui' : 'non'} / video ${box ? Math.round(box.left) + ',' + Math.round(box.top) + ' ' + Math.round(box.width) + 'x' + Math.round(box.height) : '?'} / ecran ${window.innerWidth}x${window.innerHeight}`);
+    }
+    if (!window.isPipPlaying) reported = false;
     const unit = window.innerWidth / 100;
 
     if (rounded && (!rect || rounded !== video)) {
