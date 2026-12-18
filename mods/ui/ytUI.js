@@ -409,7 +409,7 @@ function ShelfRenderer(simpleText, items, selectedIndex = 0, visibleItemCount = 
 
 const TILE_ART_BASE = 'https://cdn.jsdelivr.net/gh/diasLamka/TizenTube@live/';
 
-function TileRenderer(simpleText, onSelectCommand, art) {
+function TileRenderer(simpleText, onSelectCommand, art, contentType = "TILE_CONTENT_TYPE_VIDEO") {
     return {
         tileRenderer: {
             ...(art ? {
@@ -419,7 +419,7 @@ function TileRenderer(simpleText, onSelectCommand, art) {
                     }
                 }
             } : {}),
-            contentType: "TILE_CONTENT_TYPE_VIDEO",
+            contentType,
             metadata: {
                 tileMetadataRenderer: {
                     title: {
