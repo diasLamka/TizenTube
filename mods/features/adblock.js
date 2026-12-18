@@ -226,7 +226,7 @@ JSON.parse = function () {
           const copy = JSON.parse(JSON.stringify(v));
           // Make it obvious this row is the queue: "▶ File 2/5 · title".
           const qTitle = copy?.tileRenderer?.metadata?.tileMetadataRenderer?.title;
-          if (qTitle?.simpleText) qTitle.simpleText = `${t('player.queue.title')} ${qi + 1}/${all.length} · ${qTitle.simpleText}`;
+          if (qTitle?.simpleText) qTitle.simpleText = `${t('extras.queue.title')} ${qi + 1}/${all.length} · ${qTitle.simpleText}`;
           const menuItems = copy?.tileRenderer?.onLongPressCommand?.showMenuCommand?.menu?.menuRenderer?.items;
           if (Array.isArray(menuItems)) {
             for (const [label, action] of [[t('extras.queue.manage'), 'TTX_QUEUE_MENU'], [t('player.queue.clear'), 'CLEAR_QUEUE']]) {
