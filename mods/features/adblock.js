@@ -242,8 +242,8 @@ JSON.parse = function () {
         const buttonsShelf = ShelfRenderer(
           t('player.queue.title'),
           [
-            TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }, 'queue-bar.svg'),
-            TileRenderer(t('player.queue.clear'), { customAction: { action: 'CLEAR_QUEUE' } }, 'queue-bar.svg')
+            TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }),
+            TileRenderer(t('player.queue.clear'), { customAction: { action: 'CLEAR_QUEUE' } })
           ],
           0,
           6
