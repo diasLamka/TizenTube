@@ -1,6 +1,7 @@
 // Barre de lecture : couleur, épaisseur, temps restant et heure de fin.
 import { t } from 'i18next';
 import { configRead, configChangeEmitter } from '../../config.js';
+import { findBar } from './barGeometry.js';
 import { currentVideo, formatDuration, onWatchPage, visibleTimeLabel } from './player.js';
 
 export const BAR_COLORS = ['default', '#ff0033', '#ff9100', '#ffd600', '#2ba640', '#3ea6ff', '#b388ff', '#ff5fa2'];
@@ -30,31 +31,89 @@ export function previewBarColor(color) {
 }
 export const barSizeLabel = (size) => t(`extras.bar.sizes.${SIZE_NAMES[size] || 'normal'}`);
 
-// YouTube renomme ses classes à chaque version : on vise les repères « idomkey ».
+// YouTube réécrit le style en ligne de la barre à chaque image : une couleur posée en ligne clignote.
+// On marque donc les éléments par un attribut (que YouTube ne touche pas) et le style est une règle CSS.
+const FLAG = 'data-ttx-bar';
+const SIZE_FLAG = 'data-ttx-size';
+
 function barStyle() {
     const color = preview || configRead('progressBarColor');
     const size = Number(configRead('progressBarSize'));
     let css = '';
-    if (isHexColor(color)) {
-        css += `ytlr-progress-bar [idomkey="slider"] > div:nth-child(2), ytlr-progress-bar [idomkey="playheadKnob"] > div { background-color: ${color} !important; }`;
-    }
-    if (size !== 1 && BAR_SIZES.indexOf(size) !== -1) {
-        css += `ytlr-progress-bar [idomkey="slider"], .ttx-segments { transform: scaleY(${size}) !important; }`;
-    }
+    if (isHexColor(color)) css += `[${FLAG}] { background: ${color} !important; background-image: none !important; }`;
+    if (size !== 1 && BAR_SIZES.indexOf(size) !== -1) css += `[${SIZE_FLAG}] { transform: scaleY(${size}) !important; }`;
     const shade = SHADES[configRead('controlsShade')];
     if (shade) css += `ytlr-watch-default [idomkey="shadow"] { background: ${shade} !important; }`;
     return css;
 }
 
+// La barre est repérée à l'écran (voir barGeometry.js), pas par les noms de classes de YouTube.
+function unmark(attribute, keep) {
+    Array.prototype.forEach.call(document.querySelectorAll('[' + attribute + ']'), (element) => {
+        if (keep.indexOf(element) === -1) element.removeAttribute(attribute);
+    });
+}
+
+let bar = null;
+
+// La barre déjà trouvée est-elle toujours la bonne ? Deux mesures, au lieu de parcourir toute la page.
+function stillRight(video) {
+    if (!bar || !bar.track.isConnected || !bar.played || !bar.played.isConnected) return false;
+    const width = bar.track.getBoundingClientRect().width;
+    return Math.abs(bar.played.getBoundingClientRect().width - width * (video.currentTime / video.duration)) <= Math.max(8, width * 0.03);
+}
+
+function recolorBar() {
+    const video = document.querySelector('video');
+    const watch = document.querySelector('ytlr-watch-default');
+    const size = Number(configRead('progressBarSize'));
+    const wantColor = isHexColor(preview || configRead('progressBarColor'));
+    const wantSize = size !== 1 && BAR_SIZES.indexOf(size) !== -1;
+    const playing = (wantColor || wantSize) && watch && video && isFinite(video.duration) && video.duration;
+    // Commandes cachées : la barre n'est pas à l'écran, rien à faire pendant que la vidéo joue.
+    if (playing && watch.getAttribute('hybridnavfocusable') === 'true') return;
+    if (!playing) bar = null;
+    else if (!stillRight(video)) bar = findBar(watch, video, { width: window.innerWidth, height: window.innerHeight });
+    // Les segments de SponsorBlock suivent la barre : même agrandissement, sinon ils restent fins.
+    const sized = bar && wantSize ? [bar.track].concat(Array.prototype.slice.call(document.querySelectorAll('.ttx-segments'))) : [];
+    const colored = bar && wantColor && bar.played ? [bar.played] : [];
+    // Remis à normal : tout ce qui a été marqué et ne l'est plus perd son marquage, rien d'autre à défaire.
+    unmark(FLAG, colored);
+    unmark(SIZE_FLAG, sized);
+    colored.forEach((element) => element.setAttribute(FLAG, '1'));
+    sized.forEach((element) => element.setAttribute(SIZE_FLAG, '1'));
+}
+
+// La page interdit les balises <style> sans autorisation (« Refused to apply inline style ») : une règle posée
+// ainsi est ignorée. Une feuille de style construite par script n'est pas concernée ; à défaut, une balise
+// <style> portant l'autorisation d'une balise existante.
+let sheet = null;
 let style = null;
 
 function applyStyle() {
-    if (!style) {
-        style = document.createElement('style');
-        style.id = 'ttx-bar';
-        (document.head || document.body).appendChild(style);
+    const css = barStyle();
+    if (sheet === null) {
+        sheet = false;
+        try {
+            if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in document) {
+                const created = new CSSStyleSheet();
+                document.adoptedStyleSheets = Array.prototype.slice.call(document.adoptedStyleSheets).concat(created);
+                sheet = created;
+            }
+        } catch (error) { sheet = false; }
     }
-    style.textContent = barStyle();
+    if (sheet) sheet.replaceSync(css);
+    else {
+        if (!style) {
+            style = document.createElement('style');
+            style.id = 'ttx-bar';
+            const existing = document.querySelector('style[nonce]');
+            if (existing && existing.nonce) style.setAttribute('nonce', existing.nonce);
+            (document.head || document.body).appendChild(style);
+        }
+        style.textContent = css;
+    }
+    recolorBar();
 }
 
 function formatTime(date) {
@@ -99,9 +158,10 @@ function endTimeText() {
 }
 
 function updateEndTime() {
-    const text = endTimeText();
-    const label = text && visibleTimeLabel();
-    if (!label) {
+    // D'abord la question la moins coûteuse : les commandes sont-elles à l'écran ?
+    const label = visibleTimeLabel();
+    const text = label && endTimeText();
+    if (!text) {
         if (info) info.style.display = 'none';
         return;
     }
@@ -122,9 +182,16 @@ configChangeEmitter.addEventListener('configChange', (event) => {
 });
 
 applyStyle();
-// Réaction immédiate à l'apparition des commandes, puis suivi régulier du temps qui passe.
+// Réaction immédiate à l'apparition des commandes (une seule fois par image), puis suivi du temps qui passe.
+let scheduled = false;
 new MutationObserver(() => {
-    updateEndTime();
-    window.requestAnimationFrame(updateEndTime);
+    if (scheduled) return;
+    scheduled = true;
+    window.requestAnimationFrame(() => {
+        scheduled = false;
+        updateEndTime();
+        recolorBar();
+    });
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hybridnavfocusable'] });
-setInterval(updateEndTime, 250);
+setInterval(updateEndTime, 500);
+setInterval(recolorBar, 500);
