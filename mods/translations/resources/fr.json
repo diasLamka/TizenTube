@@ -181,7 +181,8 @@
                             "enableClock": "Activer l'horloge",
                             "isClock12HourFormat": "Utiliser le format 12 heures pour l'horloge",
                             "clockShowSeconds": "Afficher les secondes sur l'horloge",
-                            "clockHideWhenVideoPlaying": "Masquer l’horloge pendant la lecture de la vidéo"
+                            "clockHideWhenVideoPlaying": "Masquer l’horloge pendant la lecture de la vidéo",
+                            "clockAdaptiveColor": "Adapter la couleur de l'horloge à la vidéo"
                         }
                     },
                     "sortSidebarContents": {

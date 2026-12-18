@@ -1,10 +1,16 @@
 import { configChangeEmitter, configRead } from '../config.js';
 
-const SETTINGS = ['isClock12HourFormat', 'clockShowSeconds', 'clockHideWhenVideoPlaying'];
+const SETTINGS = ['isClock12HourFormat', 'clockShowSeconds', 'clockHideWhenVideoPlaying', 'clockAdaptiveColor'];
 
 let actualClock;
 let timer;
 let observer;
+
+// Échantillonnage de la zone de la vidéo située derrière l'heure.
+let canvas;
+let canvasContext;
+let samplingBroken = false;
+let backdropIsLight = false;
 
 configChangeEmitter.addEventListener('configChange', (e) => {
     if (e.detail.key === 'enableClock') {
@@ -12,6 +18,7 @@ configChangeEmitter.addEventListener('configChange', (e) => {
     } else if (actualClock && SETTINGS.indexOf(e.detail.key) !== -1) {
         updateTime();
         updateVisibility();
+        updateColor();
     }
 });
 
@@ -21,6 +28,65 @@ function updateVisibility() {
     const hide = configRead('clockHideWhenVideoPlaying') && !!watch && watch.getAttribute('hybridnavfocusable') === 'true';
     const display = hide ? 'none' : 'block';
     if (actualClock.style.display !== display) actualClock.style.display = display;
+}
+
+// Luminance moyenne (0 à 1) de la vidéo derrière l'heure, ou null si elle ne peut pas être lue
+// (vidéo protégée, canvas non supporté...).
+function sampleBackdropLuminance(video) {
+    if (samplingBroken || video.readyState < 2) return null;
+    try {
+        if (!canvas) {
+            canvas = document.createElement('canvas');
+            canvas.width = 16;
+            canvas.height = 6;
+            canvasContext = canvas.getContext('2d');
+        }
+        const w = video.videoWidth;
+        const h = video.videoHeight;
+        // Coin supérieur droit, là où se trouve l'heure.
+        canvasContext.drawImage(video, w * 0.75, 0, w * 0.22, h * 0.1, 0, 0, 16, 6);
+        const data = canvasContext.getImageData(0, 0, 16, 6).data;
+        let total = 0;
+        for (let i = 0; i < data.length; i += 4) {
+            total += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+        }
+        return total / (data.length / 4);
+    } catch (e) {
+        samplingBroken = true;
+        return null;
+    }
+}
+
+// Pendant la lecture, l'heure passe en noir sur fond clair et en blanc sur fond sombre.
+// Un fond semi-transparent assure la lisibilité même si la vidéo ne peut pas être analysée.
+function updateColor() {
+    const style = actualClock.style;
+    const video = document.querySelector('video');
+    const watching = configRead('clockAdaptiveColor') && !!document.querySelector('ytlr-watch-default') && !!video && video.videoWidth > 0;
+
+    if (!watching) {
+        style.color = '';
+        style.background = '';
+        style.textShadow = '';
+        style.padding = '';
+        style.borderRadius = '';
+        return;
+    }
+
+    const luminance = sampleBackdropLuminance(video);
+    if (luminance !== null) {
+        // Deux seuils pour éviter que la couleur clignote quand la luminosité oscille.
+        if (backdropIsLight && luminance < 0.45) backdropIsLight = false;
+        else if (!backdropIsLight && luminance > 0.55) backdropIsLight = true;
+    } else {
+        backdropIsLight = false;
+    }
+
+    style.color = backdropIsLight ? '#000' : '#fff';
+    style.background = backdropIsLight ? 'rgba(255, 255, 255, 0.45)' : 'rgba(0, 0, 0, 0.45)';
+    style.textShadow = backdropIsLight ? '0 0 4px rgba(255, 255, 255, 0.8)' : '0 0 4px rgba(0, 0, 0, 0.8)';
+    style.padding = '0.15em 0.5em';
+    style.borderRadius = '0.4em';
 }
 
 function updateTime() {
@@ -43,6 +109,7 @@ function updateTime() {
 function tick() {
     updateTime();
     updateVisibility();
+    updateColor();
     timer = setTimeout(tick, 1000 - new Date().getMilliseconds());
 }
 

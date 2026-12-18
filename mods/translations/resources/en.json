@@ -195,7 +195,8 @@
                             "enableClock": "Enable Clock",
                             "isClock12HourFormat": "Use 12-Hour Format for Clock",
                             "clockShowSeconds": "Show Seconds on Clock",
-                            "clockHideWhenVideoPlaying": "Hide Clock While Video is Playing"
+                            "clockHideWhenVideoPlaying": "Hide Clock While Video is Playing",
+                            "clockAdaptiveColor": "Adapt Clock Color to the Video"
                         }
                     },
                     "disableEnlargingThumbnails": "Disable Enlarged Thumbnails",

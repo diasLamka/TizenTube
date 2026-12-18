@@ -69,6 +69,7 @@ export const defaultConfig = {
   isClock12HourFormat: false,
   clockShowSeconds: false,
   clockHideWhenVideoPlaying: false,
+  clockAdaptiveColor: true,
   disableEnlargingThumbnails: false,
   enableShrinkingThumbnails: false,
   hideRelatedVideosPlayer: false,
