@@ -73,8 +73,12 @@ JSON.parse = function () {
       if (adBlockEnabled) {
         r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents =
           r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents.filter(
-            (elm) => !elm.adSlotRenderer
+            (elm) => !elm.adSlotRenderer && !containsAd(elm)
           );
+
+        // Bandeau « Commandité » en haut de l'accueil (annonce plein cadre au premier lancement).
+        const surface = r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer;
+        if (surface.header && containsAd(surface.header)) delete surface.header;
 
         for (const shelve of r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents) {
           if (shelve.shelfRenderer && shelve.shelfRenderer.content?.horizontalListRenderer?.items) {
@@ -353,6 +357,18 @@ for (const key in window._yttv) {
   }
 }
 
+
+// Marqueurs présents uniquement dans les annonces (bandeau d'accueil, emplacements publicitaires...).
+const AD_MARKER = /^(adSlotRenderer|adLayoutLoggingData|adPlacementConfig|adSlotMetadata|inFeedAdLayoutRenderer|tvMastheadRenderer|.*MastheadAd.*)$/;
+
+function containsAd(node, depth = 0) {
+  if (!node || typeof node !== 'object' || depth > 14) return false;
+  if (Array.isArray(node)) return node.some((child) => containsAd(child, depth + 1));
+  for (const key of Object.keys(node)) {
+    if (AD_MARKER.test(key) || containsAd(node[key], depth + 1)) return true;
+  }
+  return false;
+}
 
 function processShelves(shelves, shouldAddPreviews = true) {
   // Sur une copie : des rangées sont retirées pendant le parcours.
