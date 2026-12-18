@@ -102,8 +102,8 @@ try {
     copyFileSync(built, join(work, 'tizentube.js'));
     copyFileSync(loader, join(work, 'loader.js'));
     copyFileSync(built, join(work, 'userScript.js'));
-    for (const asset of ['queue-manage.svg', 'queue-clear.svg']) copyFileSync(join(root, 'assets', asset), join(work, asset));
-    run('git', ['add', 'tizentube.js', 'loader.js', 'userScript.js', 'queue-manage.svg', 'queue-clear.svg'], work);
+    for (const asset of ['queue-manage.svg', 'queue-clear.svg', 'queue-manage-sq.svg', 'queue-clear-sq.svg']) copyFileSync(join(root, 'assets', asset), join(work, asset));
+    run('git', ['add', 'tizentube.js', 'loader.js', 'userScript.js', 'queue-manage.svg', 'queue-clear.svg', 'queue-manage-sq.svg', 'queue-clear-sq.svg'], work);
     if (!run('git', ['status', '--porcelain'], work)) {
         console.log('Rien de change par rapport a live : rien a publier.');
     } else {
