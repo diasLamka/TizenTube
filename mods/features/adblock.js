@@ -8,7 +8,6 @@ import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
 import { rememberChannel, currentVideo } from './extras/player.js';
 import { rankShelf } from './extras/watchStats.js';
-import { homeShelf, isHomePage } from './extras/homeShelf.js';
 import { markPageSeen } from './extras/lateStart.js';
 import { videoIdOf } from './extras/queueLogic.js';
 import { linkComments } from './extras/commentLinks.js';
@@ -424,7 +423,7 @@ function stripAds(shelves) {
 }
 
 
-function processShelves(shelves, shouldAddPreviews = true, homeExtras = false) {
+function processShelves(shelves, shouldAddPreviews = true) {
   stripAds(shelves);
   // Seule la première étagère de l'accueil est classée d'après le temps regardé.
   let ranked = !shouldAddPreviews;
@@ -466,12 +465,6 @@ function processShelves(shelves, shouldAddPreviews = true, homeExtras = false) {
     }
   }
 
-  // En tête de l'accueil : la file d'attente et les statistiques, sans passer par les réglages.
-  if (homeExtras && isHomePage()) {
-    const shelf = homeShelf();
-    // Tout en bas : placée avant d'autres étagères, elle fait disparaître « Recommandations ».
-    if (shelf) shelves.push(shelf);
-  }
 }
 
 function addPreviews(items) {
