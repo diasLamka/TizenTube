@@ -235,9 +235,9 @@ JSON.parse = function () {
           }
           return copy;
         });
-        queuedVideosClone.unshift(TileRenderer(t('player.queue.clear'), { customAction: { action: 'CLEAR_QUEUE' } }));
-        queuedVideosClone.unshift(TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }));
-        r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents.unshift(ShelfRenderer(
+        queuedVideosClone.unshift(TileRenderer(t('player.queue.clear'), { customAction: { action: 'CLEAR_QUEUE' } }, 'queue-clear.svg'));
+        queuedVideosClone.unshift(TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }, 'queue-manage.svg'));
+        r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents.push(ShelfRenderer(
           t('player.queue.title'),
           queuedVideosClone,
           queuedVideosClone.findIndex(v => videoIdOf(v) === window.queuedVideos.lastVideoId) !== -1 ?
