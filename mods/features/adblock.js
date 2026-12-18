@@ -222,8 +222,10 @@ JSON.parse = function () {
       processShelves(r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents, false);
       if (window.queuedVideos?.videos.length > 0) {
         // Clean shelf: only the queued videos. Management lives in each tile's long-press menu.
-        const queuedVideosClone = window.queuedVideos.videos.map((v) => {
+        const queuedVideosClone = window.queuedVideos.videos.map((v, qi, all) => {
           const copy = JSON.parse(JSON.stringify(v));
+          const qTitle = copy?.tileRenderer?.metadata?.tileMetadataRenderer?.title;
+          if (qTitle?.simpleText) qTitle.simpleText = `${qi + 1}/${all.length} · ${qTitle.simpleText}`;
           const menuItems = copy?.tileRenderer?.onLongPressCommand?.showMenuCommand?.menu?.menuRenderer?.items;
           if (Array.isArray(menuItems)) {
             for (const [label, action] of [[t('extras.queue.manage'), 'TTX_QUEUE_MENU'], [t('player.queue.clear'), 'CLEAR_QUEUE']]) {
@@ -237,6 +239,15 @@ JSON.parse = function () {
         });
         const queueShelves = r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents;
         // Queued videos right under the player; manage / clear live in each tile's long-press menu.
+        const buttonsShelf = ShelfRenderer(
+          t('player.queue.title'),
+          [
+            TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }),
+            TileRenderer(t('player.queue.clear'), { customAction: { action: 'CLEAR_QUEUE' } })
+          ],
+          0,
+          6
+        );
         const lastQueued = queuedVideosClone.findIndex(v => videoIdOf(v) === window.queuedVideos.lastVideoId);
         const videosShelf = ShelfRenderer(
           t('extras.queue.title'),
@@ -244,7 +255,7 @@ JSON.parse = function () {
           lastQueued !== -1 ? lastQueued : 0,
           4
         );
-        queueShelves.unshift(videosShelf);
+        queueShelves.unshift(buttonsShelf, videosShelf);
       }
     }
     /*
