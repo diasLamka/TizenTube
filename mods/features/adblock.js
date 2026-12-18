@@ -236,8 +236,8 @@ JSON.parse = function () {
           return copy;
         });
         const queueShelves = r.contents.singleColumnWatchNextResults.pivot.sectionListRenderer.contents;
-        // Small buttons row, then the queued videos right below it (both at the bottom).
-        queueShelves.push(ShelfRenderer(
+        // Small buttons row first (right under the player), then the queued videos below it.
+        const buttonsShelf = ShelfRenderer(
           t('player.queue.title'),
           [
             TileRenderer(t('extras.queue.manage'), { customAction: { action: 'TTX_QUEUE_MENU' } }, 'queue-manage.svg'),
@@ -245,14 +245,15 @@ JSON.parse = function () {
           ],
           0,
           6
-        ));
+        );
         const lastQueued = queuedVideosClone.findIndex(v => videoIdOf(v) === window.queuedVideos.lastVideoId);
-        queueShelves.push(ShelfRenderer(
+        const videosShelf = ShelfRenderer(
           t('extras.queue.title'),
           queuedVideosClone,
           lastQueued !== -1 ? lastQueued : 0,
           4
-        ));
+        );
+        queueShelves.unshift(buttonsShelf, videosShelf);
       }
     }
     /*
