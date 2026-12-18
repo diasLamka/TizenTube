@@ -361,6 +361,7 @@
         },
         "stats": {
             "title": "Most watched channels",
+            "shelf": "My habits",
             "total": "Total time: {{time}}",
             "empty": "No statistics yet: they fill in while you watch.",
             "reset": "Reset statistics",

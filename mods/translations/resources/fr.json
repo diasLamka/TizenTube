@@ -364,6 +364,7 @@
         },
         "stats": {
             "title": "Chaînes les plus regardées",
+            "shelf": "Mes habitudes",
             "total": "Temps total : {{time}}",
             "empty": "Pas encore de statistiques : elles se remplissent pendant la lecture.",
             "reset": "Réinitialiser les statistiques",

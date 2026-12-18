@@ -8,6 +8,7 @@ import { t } from 'i18next';
 import { filterBlocked, itemInfo } from './extras/blocklist.js';
 import { rememberChannel, currentVideo } from './extras/player.js';
 import { rankShelf } from './extras/watchStats.js';
+import { homeShelf, isHomePage } from './extras/homeShelf.js';
 import { videoIdOf } from './extras/queueLogic.js';
 import { linkComments } from './extras/commentLinks.js';
 import { addPlayerButtons } from './extras/playerButtons.js';
@@ -96,7 +97,7 @@ JSON.parse = function () {
         }
       }
 
-      processShelves(r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents);
+      processShelves(r.contents.tvBrowseRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents, true, true);
     }
 
     if (
@@ -176,7 +177,7 @@ JSON.parse = function () {
           if (content?.sectionListRenderer?.contents) {
             const index = section.tabs.indexOf(tab);
             const clone = content.sectionListRenderer.contents;
-            processShelves(clone);
+            processShelves(clone, true, section.tabs[j].tabRenderer.selected === true);
             section.tabs[index].tabRenderer.content.tvSurfaceContentRenderer.content.sectionListRenderer.contents = clone;
           }
           if (content?.gridRenderer?.items) {
@@ -420,7 +421,7 @@ function stripAds(shelves) {
   }
 }
 
-function processShelves(shelves, shouldAddPreviews = true) {
+function processShelves(shelves, shouldAddPreviews = true, homeExtras = false) {
   stripAds(shelves);
   // Seule la première étagère de l'accueil est classée d'après le temps regardé.
   let ranked = !shouldAddPreviews;
@@ -460,6 +461,12 @@ function processShelves(shelves, shouldAddPreviews = true) {
         shelve.shelfRenderer.content.horizontalListRenderer.items = shelve.shelfRenderer.content.horizontalListRenderer.items.filter(item => !item.tileRenderer?.onSelectCommand?.reelWatchEndpoint);
       }
     }
+  }
+
+  // En tête de l'accueil : la file d'attente et les statistiques, sans passer par les réglages.
+  if (homeExtras && isHomePage()) {
+    const shelf = homeShelf();
+    if (shelf) shelves.unshift(shelf);
   }
 }
 
