@@ -40,7 +40,7 @@ function update() {
         document.body.appendChild(frame);
     }
     const border = BORDER * unit;
-    const style = `position:fixed;display:block;box-sizing:border-box;pointer-events:none;z-index:11;left:${rect.left - border}px;top:${rect.top - border}px;width:${rect.width + 2 * border}px;height:${rect.height + 2 * border}px;border:${border}px solid #272727;border-radius:${(RADIUS + BORDER) * unit}px;box-shadow:0 ${0.4 * unit}px ${1.6 * unit}px rgba(0,0,0,0.6);`;
+    const style = `position:fixed;display:block;box-sizing:border-box;pointer-events:none;z-index:9997;left:${rect.left - border}px;top:${rect.top - border}px;width:${rect.width + 2 * border}px;height:${rect.height + 2 * border}px;border:${border}px solid #272727;border-radius:${(RADIUS + BORDER) * unit}px;box-shadow:0 ${0.4 * unit}px ${1.6 * unit}px rgba(0,0,0,0.6);`;
     if (frame.ttxStyle !== style) {
         frame.ttxStyle = style;
         frame.setAttribute('style', style);
