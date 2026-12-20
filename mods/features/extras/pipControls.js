@@ -5,7 +5,7 @@ import { configRead, configWrite } from '../../config.js';
 import { showToast } from '../../ui/ytUI.js';
 import { button, checkState, show } from './menuKit.js';
 import { applyPipLayout, closePip, enablePip, pipToFullscreen } from '../pictureInPicture.js';
-import { PIP_CORNERS, PIP_COLORS, PIP_SIZES, nextOf, pipActive } from './pipState.js';
+import { PIP_CORNERS, PIP_COLORS, PIP_SIZES, nextOf, pipActive, isDodging, setDodge } from './pipState.js';
 import { videoAlone } from './player.js';
 
 const BLUE = [406, 191];
@@ -17,6 +17,10 @@ const colorLabel = (color) => t(`extras.pip.colors.${color}`);
 
 function pipMenu(update, selected) {
     const active = pipActive();
+    if (active && !isDodging()) {
+        setDodge(true);
+        applyPipLayout();
+    }
     const item = (title, action, subtitle, options) => button(title, action, undefined, Object.assign({ subtitle, icon: 'TV' }, options));
     const items = [];
     if (active) items.push(item(t('extras.pip.fullscreen'), 'TTX_PIP_FULL', undefined, { close: true }));
@@ -48,11 +52,13 @@ export const pipActions = {
     TTX_PIP_CORNER_NEXT: () => cycle('pipCorner', PIP_CORNERS, cornerLabel, true),
     TTX_PIP_SIZE_NEXT: () => cycle('pipSize', PIP_SIZES, sizeLabel, true),
     TTX_PIP_FULL: () => {
+        setDodge(false);
         const player = document.querySelector('ytlr-player');
         if (player) player.style.setProperty('background-color', 'rgb(0, 0, 0)');
         pipToFullscreen();
     },
     TTX_PIP_CLOSE: () => {
+        setDodge(false);
         if (!pipActive()) return;
         closePip();
         showToast(t('extras.pip.title'), t('extras.pip.closed'));
@@ -69,6 +75,10 @@ function swallow(event) {
 function onKey(event) {
     const code = event.keyCode;
     const mine = BLUE.indexOf(code) !== -1 || BACK.indexOf(code) !== -1;
+    if (code === 27 && event.type === 'keydown' && isDodging()) {
+        // Retour referme le menu : la vidéo reprend sa place.
+        setTimeout(() => { setDodge(false); if (pipActive()) applyPipLayout(); }, 250);
+    }
     if (!mine) return;
     if (event.type !== 'keydown') {
         if (swallowed[code]) {

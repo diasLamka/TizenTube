@@ -2,7 +2,7 @@
 
 import resolveCommand from "../resolveCommand.js";
 import { configRead } from "../config.js";
-import { pipLayout } from "./extras/pipState.js";
+import { pipLayout, visibleCorner } from "./extras/pipState.js";
 import { currentVideo } from "./extras/player.js";
 
 window.isPipPlaying = false;
@@ -14,7 +14,7 @@ window.ttxPipStartedAt = 0;
 // Place la vidéo selon le coin et la taille choisis dans les réglages.
 export function applyPipLayout(video = document.querySelector('video')) {
     if (!video) return;
-    const layout = pipLayout(configRead('pipCorner'), configRead('pipSize'), window.innerWidth, window.innerHeight);
+    const layout = pipLayout(visibleCorner(configRead('pipCorner')), configRead('pipSize'), window.innerWidth, window.innerHeight);
     video.style.removeProperty('inset');
     video.style.width = `${layout.width}px`;
     video.style.height = `${layout.height}px`;

@@ -45,3 +45,9 @@ export function isPipVideo(video, flag) {
 export function pipActive() {
     return isPipVideo(document.querySelector('video'), window.isPipPlaying);
 }
+
+// Le menu du mini lecteur occupe le côté droit : pendant qu'il est ouvert, la vidéo se range à gauche.
+let dodging = false;
+export const setDodge = (value) => { dodging = value; };
+export const isDodging = () => dodging;
+export const visibleCorner = (corner) => dodging ? (corner.indexOf('top') === 0 ? 'topLeft' : 'bottomLeft') : corner;
