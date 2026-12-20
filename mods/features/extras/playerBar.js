@@ -56,6 +56,49 @@ function unmark(attribute, keep) {
 
 let bar = null;
 
+// Pendant qu'on avance ou recule, YouTube dessine la position visée avec un autre élément (rouge) :
+// il reçoit la couleur choisie, et sa position sert à l'aperçu (seekPreview.js).
+const extra = new Set();
+let scrub = null;
+export const getScrub = () => scrub;
+
+function isRed(color) {
+    const channels = (color || '').match(/\d+/g);
+    return !!channels && Number(channels[0]) >= 170 && Number(channels[1]) <= 90 && Number(channels[2]) <= 110;
+}
+
+function scanScrub() {
+    const watch = document.querySelector('ytlr-watch-default');
+    const video = document.querySelector('video');
+    if (!bar || !bar.track.isConnected || !watch || !video || !video.duration || !isFinite(video.duration)
+        || watch.getAttribute('hybridnavfocusable') === 'true') {
+        scrub = null;
+        extra.clear();
+        return;
+    }
+    const track = bar.track.getBoundingClientRect();
+    if (!track.width) return;
+    const current = video.currentTime / video.duration;
+    const root = (bar.track.parentElement && bar.track.parentElement.parentElement) || bar.track.parentElement || watch;
+    const wantColor = isHexColor(preview || configRead('progressBarColor'));
+    let best = null;
+    Array.prototype.forEach.call(root.querySelectorAll('div'), (element) => {
+        if (element === bar.track || element.closest('.ttx-segments')) return;
+        const rect = element.getBoundingClientRect();
+        if (Math.abs(rect.left - track.left) > 3 || rect.height < 2 || rect.height > 40 || rect.width < 1 || rect.width > track.width + 3) return;
+        const flagged = element.hasAttribute(FLAG);
+        const red = !flagged && isRed(window.getComputedStyle(element).backgroundColor);
+        if (!flagged && !red) return;
+        if (red && wantColor) {
+            element.setAttribute(FLAG, '1');
+            extra.add(element);
+        }
+        const fraction = rect.width / track.width;
+        if (!best || Math.abs(fraction - current) > Math.abs(best - current)) best = fraction;
+    });
+    scrub = best !== null && Math.abs(best - current) > 0.012 ? { fraction: Math.min(1, best), track } : null;
+}
+
 // La barre déjà trouvée est-elle toujours la bonne ? Deux mesures, au lieu de parcourir toute la page.
 function stillRight(video) {
     if (!bar || !bar.track.isConnected || !bar.played || !bar.played.isConnected) return false;
@@ -78,7 +121,7 @@ function recolorBar() {
     const sized = bar && wantSize ? [bar.track].concat(Array.prototype.slice.call(document.querySelectorAll('.ttx-segments'))) : [];
     const colored = bar && wantColor && bar.played ? [bar.played] : [];
     // Remis à normal : tout ce qui a été marqué et ne l'est plus perd son marquage, rien d'autre à défaire.
-    unmark(FLAG, colored);
+    unmark(FLAG, colored.concat(Array.from(extra).filter((element) => element.isConnected)));
     unmark(SIZE_FLAG, sized);
     colored.forEach((element) => element.setAttribute(FLAG, '1'));
     sized.forEach((element) => element.setAttribute(SIZE_FLAG, '1'));
@@ -195,3 +238,4 @@ new MutationObserver(() => {
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hybridnavfocusable'] });
 setInterval(updateEndTime, 500);
 setInterval(recolorBar, 500);
+setInterval(scanScrub, 150);

@@ -14,6 +14,7 @@ import { BAR_COLORS, BAR_SIZES, SHADE_CHOICES, barColorLabel, barSizeLabel, shad
 import { openColorPicker } from './colorPicker.js';
 import './styleAttribute.js';
 import './pipCorners.js';
+import './seekPreview.js';
 import { REWIND_CHOICES, rewindLabel, undoJump } from './jumps.js';
 import { activeGroup, maxMinutes } from './feedFilters.js';
 import { unfinishedList } from './unfinished.js';
@@ -225,7 +226,8 @@ function barMenu(update, selected) {
         checkbox(t('extras.bar.bookmarkButton'), 'showBookmarkButton', 'TTX_TOGGLE_BOOKMARK_BUTTON', t('extras.appliesNextLoad')),
         checkbox(t('extras.bar.loopButton'), 'showLoopButton', 'TTX_TOGGLE_LOOP_BUTTON', t('extras.appliesNextLoad')),
         checkbox(t('extras.bar.sleepButton'), 'showSleepButton', 'TTX_TOGGLE_SLEEP_BUTTON', t('extras.appliesNextLoad')),
-        checkbox(t('extras.bar.zoomButton'), 'showZoomButton', 'TTX_TOGGLE_ZOOM_BUTTON', t('extras.appliesNextLoad'))
+        checkbox(t('extras.bar.zoomButton'), 'showZoomButton', 'TTX_TOGGLE_ZOOM_BUTTON', t('extras.appliesNextLoad')),
+        checkbox(t('extras.bar.seekPreview'), 'seekPreview', 'TTX_TOGGLE_SEEK_PREVIEW', t('extras.bar.seekPreviewHint'))
     ], 'ttx-bar', update, selected);
 }
 
@@ -339,6 +341,7 @@ const actions = {
     TTX_TOGGLE_LOOP_BUTTON: () => { toggle('showLoopButton'); barMenu(true, 6); },
     TTX_TOGGLE_SLEEP_BUTTON: () => { toggle('showSleepButton'); barMenu(true, 7); },
     TTX_TOGGLE_ZOOM_BUTTON: () => { toggle('showZoomButton'); barMenu(true, 8); },
+    TTX_TOGGLE_SEEK_PREVIEW: () => { toggle('seekPreview'); barMenu(true, 9); },
     TTX_PLAYBACK_MENU: () => playbackMenu(false),
     TTX_RESTART: () => restartVideo(),
     TTX_TOGGLE_LOOP: () => toggleLoop(),

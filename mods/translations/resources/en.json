@@ -426,7 +426,9 @@
             "bookmarkButton": "“Bookmark” button",
             "loopButton": "“Repeat this video” button",
             "sleepButton": "“Sleep timer” button",
-            "zoomButton": "“Zoom” button"
+            "zoomButton": "“Zoom” button",
+            "seekPreview": "Preview while seeking",
+            "seekPreviewHint": "Shows the target frame above the bar"
         },
         "playback": {
             "title": "Playback",
