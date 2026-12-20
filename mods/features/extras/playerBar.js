@@ -85,6 +85,7 @@ function scanScrub() {
         });
         const host = document.getElementById('tizentube-clock');
         if (host) {
+            host.style.zIndex = '2147483646';
             let note = document.getElementById('ttx-dbg');
             if (!note) { note = document.createElement('div'); note.id = 'ttx-dbg'; host.appendChild(note); }
             note.style.cssText = 'position:absolute;left:0;top:0;z-index:9999;background:#000;color:#0f0;font:14px monospace;padding:4px;white-space:pre;';
