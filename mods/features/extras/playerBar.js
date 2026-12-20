@@ -75,6 +75,22 @@ function scanScrub() {
         extra.clear();
         return;
     }
+    try {
+        const rows = [];
+        Array.prototype.forEach.call(document.querySelectorAll('*'), (el) => {
+            const r = el.getBoundingClientRect();
+            if (r.top < 690 || r.top > 730 || r.height < 2 || r.height > 40 || Math.abs(r.left - 96) > 6) return;
+            const c = window.getComputedStyle(el);
+            rows.push(el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 25) + ' w' + Math.round(r.width) + ' bg=' + c.backgroundColor + ' img=' + c.backgroundImage.slice(0, 20) + ' in=' + !!el.closest('ytlr-watch-default'));
+        });
+        const host = document.getElementById('tizentube-clock');
+        if (host) {
+            let note = document.getElementById('ttx-dbg');
+            if (!note) { note = document.createElement('div'); note.id = 'ttx-dbg'; host.appendChild(note); }
+            note.style.cssText = 'position:absolute;left:0;top:0;z-index:9999;background:#000;color:#0f0;font:14px monospace;padding:4px;white-space:pre;';
+            note.textContent = rows.join('\n');
+        }
+    } catch (e) { }
     const found = findBar(watch, video, { width: window.innerWidth, height: window.innerHeight });
     if (!found) return;
     const track = found.track.getBoundingClientRect();
