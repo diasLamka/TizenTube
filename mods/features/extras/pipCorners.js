@@ -76,7 +76,7 @@ function update() {
         const note = piece('ttx-pip-debug', overlayHost());
         const r = video ? video.getBoundingClientRect() : null;
         setStyle(note, 'position:absolute;left:0;top:0;z-index:9999;background:#000;color:#0f0;font:16px monospace;padding:4px;');
-        note.textContent = 'v=' + !!video + ' style=[' + (video ? video.style.cssText : '') + '] rect=' + (r ? [r.left, r.top, r.width, r.height].map(Math.round) : '') + ' flag=' + window.isPipPlaying;
+        note.textContent = 'v=' + !!video + ' style=[' + (video ? video.style.cssText : '') + '] rect=' + (r ? [r.left, r.top, r.width, r.height].map(Math.round) : '') + ' flag=' + window.isPipPlaying + ' err=' + (window.ttxPipError || '') + ' rectnull=' + !rect;
     }
     if (!rect) return hideAll();
     const parent = overlayHost();
@@ -110,7 +110,7 @@ function update() {
 }
 
 function safeUpdate() {
-    try { update(); } catch (error) { /* un échec ne doit pas gêner la lecture */ }
+    try { update(); } catch (error) { window.ttxPipError = String(error && (error.stack || error.message || error)).slice(0, 300); }
 }
 
 setInterval(safeUpdate, 200);
