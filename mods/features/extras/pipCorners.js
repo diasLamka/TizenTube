@@ -41,6 +41,21 @@ function pipRect(video) {
     return rect.width && rect.width < window.innerWidth / 2 ? rect : null;
 }
 
+let note = null;
+function debug(parent) {
+    if (!note) {
+        note = document.createElement('div');
+        note.style.cssText = 'position:absolute;left:300px;top:0;z-index:9999;background:#c00;color:#fff;font:20px monospace;padding:4px 8px;max-width:1400px;';
+    }
+    if (note.parentNode !== parent) parent.appendChild(note);
+    const v = document.querySelector('video');
+    const c = v && getComputedStyle(v);
+    const p1 = v && v.parentElement;
+    const pc = p1 && getComputedStyle(p1);
+    const pr = p1 && p1.getBoundingClientRect();
+    note.textContent = v ? `style=[${v.style.cssText}] tf=${c.transform} fit=${c.objectFit} pad=${c.padding} bdr=${c.borderWidth} zoom=${c.zoom} | parent=${p1.tagName} ${[pr.left, pr.top, pr.width, pr.height].map(Math.round)} tf=${pc.transform} ov=${pc.overflow} rad=${pc.borderRadius}` : 'no video';
+}
+
 function update() {
     const video = document.querySelector('video');
     const rect = pipRect(video);
@@ -59,6 +74,7 @@ function update() {
         video.style.setProperty('border-radius', `${RADIUS * unit}px`, 'important');
     }
     const parent = overlayHost();
+    debug(parent);
     if (!frame) {
         frame = document.createElement('div');
         frame.id = 'ttx-pip-frame';
