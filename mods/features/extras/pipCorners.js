@@ -19,7 +19,7 @@ const BORDER = 0.65;
 
 let host = null;
 
-export function overlayHost() {
+function overlayHost() {
     const clock = document.getElementById('tizentube-clock');
     if (clock) {
         // L'interface de YouTube recouvre les éléments sans z-index : le conteneur passe au premier plan.

@@ -56,11 +56,11 @@ function unmark(attribute, keep) {
 
 let bar = null;
 
-// Pendant qu'on avance ou recule, YouTube dessine la position visée avec un autre élément (rouge) :
-// il reçoit la couleur choisie, et sa position sert à l'aperçu (seekPreview.js).
+// Pendant qu'on avance ou recule, YouTube dessine la position visée dans un autre affichage, avec une barre rouge :
+// ses éléments rouges reçoivent la couleur choisie. Le balayage ne tourne que peu après une touche.
 const extra = new Set();
-let scrub = null;
-export const getScrub = () => scrub;
+let lastKeyAt = 0;
+window.addEventListener('keydown', () => { lastKeyAt = Date.now(); }, true);
 
 function isRed(color) {
     const channels = (color || '').match(/\d+/g);
@@ -70,33 +70,22 @@ function isRed(color) {
 function scanScrub() {
     const watch = document.querySelector('ytlr-watch-default');
     const video = document.querySelector('video');
-    if (!bar || !bar.track.isConnected || !watch || !video || !video.duration || !isFinite(video.duration)
-        || watch.getAttribute('hybridnavfocusable') === 'true') {
-        scrub = null;
+    const wantColor = isHexColor(preview || configRead('progressBarColor'));
+    if (!wantColor || !watch || !video || !video.duration || !isFinite(video.duration) || Date.now() - lastKeyAt > 4000) {
         extra.clear();
         return;
     }
-    const track = bar.track.getBoundingClientRect();
-    if (!track.width) return;
-    const current = video.currentTime / video.duration;
-    const root = (bar.track.parentElement && bar.track.parentElement.parentElement) || bar.track.parentElement || watch;
-    const wantColor = isHexColor(preview || configRead('progressBarColor'));
-    let best = null;
-    Array.prototype.forEach.call(root.querySelectorAll('div'), (element) => {
-        if (element === bar.track || element.closest('.ttx-segments')) return;
+    const found = findBar(watch, video, { width: window.innerWidth, height: window.innerHeight });
+    if (!found) return;
+    const track = found.track.getBoundingClientRect();
+    Array.prototype.forEach.call(watch.querySelectorAll('div'), (element) => {
+        if (element === found.track || element.hasAttribute(FLAG) || element.closest('.ttx-segments')) return;
         const rect = element.getBoundingClientRect();
-        if (Math.abs(rect.left - track.left) > 3 || rect.height < 2 || rect.height > 40 || rect.width < 1 || rect.width > track.width + 3) return;
-        const flagged = element.hasAttribute(FLAG);
-        const red = !flagged && isRed(window.getComputedStyle(element).backgroundColor);
-        if (!flagged && !red) return;
-        if (red && wantColor) {
-            element.setAttribute(FLAG, '1');
-            extra.add(element);
-        }
-        const fraction = rect.width / track.width;
-        if (!best || Math.abs(fraction - current) > Math.abs(best - current)) best = fraction;
+        if (Math.abs(rect.left - track.left) > 3 || Math.abs(rect.top - track.top) > 40 || rect.height < 2 || rect.height > 40 || rect.width < 1 || rect.width > track.width + 3) return;
+        if (!isRed(window.getComputedStyle(element).backgroundColor)) return;
+        element.setAttribute(FLAG, '1');
+        extra.add(element);
     });
-    scrub = best !== null && Math.abs(best - current) > 0.012 ? { fraction: Math.min(1, best), track } : null;
 }
 
 // La barre déjà trouvée est-elle toujours la bonne ? Deux mesures, au lieu de parcourir toute la page.

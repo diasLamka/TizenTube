@@ -101,7 +101,6 @@ export const defaultConfig = {
   pipSize: 'medium',
   pipColor: 'white',
   pipOnBack: true,
-  seekPreview: true,
   queueState: { videos: [], lastVideoId: null },
   savedQueues: [],
   watchStats: {},

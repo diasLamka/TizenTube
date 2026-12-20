@@ -429,9 +429,7 @@
             "bookmarkButton": "Bouton « Marque-page »",
             "loopButton": "Bouton « Répéter cette vidéo »",
             "sleepButton": "Bouton « Minuterie de veille »",
-            "zoomButton": "Bouton « Zoom »",
-            "seekPreview": "Aperçu en avançant ou reculant",
-            "seekPreviewHint": "Montre l'image visée au-dessus de la barre"
+            "zoomButton": "Bouton « Zoom »"
         },
         "playback": {
             "title": "Lecture",
