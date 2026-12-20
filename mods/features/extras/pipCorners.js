@@ -17,7 +17,6 @@ import { applyPipLayout } from '../pictureInPicture.js';
 const RADIUS = 1.4;
 const BORDER = 0.65;
 
-window.ttxDebugPip = true;
 let host = null;
 
 function overlayHost() {
@@ -61,7 +60,11 @@ function setStyle(node, style) {
 function hideAll() {
     ['ttx-pip-frame', 'ttx-pip-title', 'ttx-pip-bar'].forEach((id) => {
         const node = document.getElementById(id);
-        if (node) node.style.display = 'none';
+        if (node) {
+            node.style.display = 'none';
+            // Le style mémorisé n'est plus celui de l'écran : il sera réappliqué au prochain affichage.
+            node.ttxStyle = null;
+        }
     });
 }
 
@@ -72,12 +75,6 @@ function update() {
     const rect = pipRect(video);
     const unit = window.innerWidth / 100;
 
-    if (window.ttxDebugPip) {
-        const note = piece('ttx-pip-debug', overlayHost());
-        const r = video ? video.getBoundingClientRect() : null;
-        setStyle(note, 'position:absolute;left:0;top:0;z-index:9999;background:#000;color:#0f0;font:16px monospace;padding:4px;');
-        note.textContent = 'v=' + !!video + ' style=[' + (video ? video.style.cssText : '') + '] rect=' + (r ? [r.left, r.top, r.width, r.height].map(Math.round) : '') + ' flag=' + window.isPipPlaying + ' err=' + (window.ttxPipError || '') + ' rectnull=' + !rect;
-    }
     if (!rect) return hideAll();
     const parent = overlayHost();
     const origin = parent.getBoundingClientRect();
@@ -110,7 +107,7 @@ function update() {
 }
 
 function safeUpdate() {
-    try { update(); } catch (error) { window.ttxPipError = String(error && (error.stack || error.message || error)).slice(0, 300); }
+    try { update(); } catch (error) { /* un échec ne doit pas gêner la lecture */ }
 }
 
 setInterval(safeUpdate, 200);
