@@ -35,7 +35,8 @@ export function pipLayout(corner, size, width, height) {
 // Cette vidéo est-elle celle du mini lecteur ? Sa position a été posée par applyPipLayout (pictureInPicture.js).
 export function isPipVideo(video, flag) {
     if (!video) return false;
-    const placed = !!video.ttxPipPlaced && video.ttxPipPlaced === `${video.style.left}|${video.style.top}`;
+    // Après un relancement de l'app, la vidéo garde sa place sans que la page l'ait posée : left et top suffisent à la reconnaître.
+    const placed = !!video.style.left && !!video.style.top;
     if (!placed && !flag) return false;
     const rect = video.getBoundingClientRect();
     // Pendant le passage en plein écran, la vidéo grandit avant que l'état ne change.
