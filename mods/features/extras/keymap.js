@@ -3,6 +3,7 @@ import { t } from 'i18next';
 import { configRead, configWrite } from '../../config.js';
 import { showToast } from '../../ui/ytUI.js';
 import { onWatchPage, videoAlone } from './player.js';
+import { pipActive } from './pipState.js';
 
 const OK = 13;
 const BACK = 27;
@@ -72,7 +73,7 @@ function onEvent(event) {
         const action = configRead('keyActions')[code];
         // Les flèches gardent leur rôle de navigation dès que quelque chose est affiché.
         held[code] = !!action && code !== OK && code !== BACK && !document.querySelector('.ttx-overlay')
-            && (action === 'TTX_MENU' || onWatchPage())
+            && (action === 'TTX_MENU' || (action.indexOf('TTX_PIP') === 0 && pipActive()) || onWatchPage())
             && (ARROWS.indexOf(code) === -1 || videoAlone());
         if (held[code] && !event.repeat && run) run(action);
     }

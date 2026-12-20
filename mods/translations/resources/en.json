@@ -596,7 +596,11 @@
                 "TTX_TOGGLE_NIGHT": "Night mode",
                 "SCREEN_OFF": "Screen off",
                 "SHARE": "Share (QR code)",
-                "TTX_MENU": "My additions"
+                "TTX_MENU": "My additions",
+                "TTX_PIP_MENU": "Mini player (menu)",
+                "TTX_PIP_CORNER_NEXT": "Mini player: next corner",
+                "TTX_PIP_SIZE_NEXT": "Mini player: next size",
+                "TTX_PIP_CLOSE": "Mini player: close"
             }
         },
         "resume": {
@@ -627,6 +631,35 @@
             "title": "Chapters (comments)",
             "hint": "Timestamps found in the comments",
             "none": "Open the comments so I can look for chapters."
+        },
+        "pip": {
+            "title": "Mini player",
+            "fullscreen": "Switch to full screen",
+            "corner": "Corner",
+            "size": "Size",
+            "color": "Frame colour",
+            "close": "Close the mini player",
+            "closed": "Mini player closed",
+            "onBack": "Back = mini player",
+            "onBackHint": "Back during a video shrinks it instead of leaving",
+            "corners": {
+                "bottomRight": "Bottom right",
+                "topRight": "Top right",
+                "topLeft": "Top left",
+                "bottomLeft": "Bottom left"
+            },
+            "sizes": {
+                "small": "Small",
+                "medium": "Medium",
+                "large": "Large"
+            },
+            "colors": {
+                "white": "White",
+                "red": "Red",
+                "blue": "Blue",
+                "green": "Green",
+                "gray": "Dark grey"
+            }
         }
     }
 }

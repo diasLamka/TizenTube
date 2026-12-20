@@ -1,0 +1,24 @@
+import assert from 'node:assert';
+import test from 'node:test';
+import { nextOf, pipLayout, PIP_CORNERS } from './pipState.js';
+
+test('la taille moyenne reprend la position d\'origine du mini lecteur', () => {
+    const layout = pipLayout('bottomRight', 'medium', 1920, 1080);
+    assert.ok(Math.abs(layout.left - 0.68 * 1920) < 2);
+    assert.ok(Math.abs(layout.top - 0.68 * 1080) < 2);
+    assert.ok(Math.abs(layout.width - 1920 / 3.5) < 0.01);
+});
+
+test('chaque coin garde la même marge avec le bord', () => {
+    PIP_CORNERS.forEach((corner) => ['small', 'medium', 'large'].forEach((size) => {
+        const l = pipLayout(corner, size, 1920, 1080);
+        assert.ok(l.left >= 65 - 0.01 && l.left + l.width <= 1920 - 65 + 0.01, `${corner} ${size} horizontal`);
+        assert.ok(l.top >= 36 && l.top + l.height <= 1080 - 36 + 0.01, `${corner} ${size} vertical`);
+        assert.ok(l.width < 960, 'moins de la moitie de l\'ecran');
+    }));
+});
+
+test('les coins se suivent en boucle', () => {
+    assert.strictEqual(nextOf(PIP_CORNERS, 'bottomLeft'), 'bottomRight');
+    assert.strictEqual(nextOf(PIP_CORNERS, 'bottomRight'), 'topRight');
+});

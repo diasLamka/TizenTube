@@ -13,7 +13,8 @@ import { keyName, learnKey, onKeyAction, setKeyAction } from './keymap.js';
 export const KEY_ACTIONS = [
     'TTX_ADD_BOOKMARK', 'TTX_BOOKMARKS_MENU', 'TTX_UNDO_JUMP', 'TTX_RESTART', 'TTX_TOGGLE_LOOP',
     'TTX_UNFINISHED_MENU', 'TTX_SLEEP_MENU', 'TTX_ZOOM_MENU', 'TT_SPEED_SETTINGS_SHOW',
-    'TTX_PROFILE_MENU', 'TTX_TOGGLE_NIGHT', 'SCREEN_OFF', 'SHARE', 'TTX_MENU'
+    'TTX_PROFILE_MENU', 'TTX_TOGGLE_NIGHT', 'SCREEN_OFF', 'SHARE', 'TTX_MENU',
+    'TTX_PIP_MENU', 'TTX_PIP_CORNER_NEXT', 'TTX_PIP_SIZE_NEXT', 'TTX_PIP_CLOSE'
 ];
 
 const actionLabel = (action) => action ? t(`extras.keys.actions.${action}`) : t('extras.keys.none');

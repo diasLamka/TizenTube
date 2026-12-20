@@ -599,7 +599,11 @@
                 "TTX_TOGGLE_NIGHT": "Mode nuit",
                 "SCREEN_OFF": "Éteindre l’écran",
                 "SHARE": "Partager (QR code)",
-                "TTX_MENU": "Mes ajouts"
+                "TTX_MENU": "Mes ajouts",
+                "TTX_PIP_MENU": "Mini lecteur (menu)",
+                "TTX_PIP_CORNER_NEXT": "Mini lecteur : changer de coin",
+                "TTX_PIP_SIZE_NEXT": "Mini lecteur : changer de taille",
+                "TTX_PIP_CLOSE": "Mini lecteur : fermer"
             }
         },
         "resume": {
@@ -630,6 +634,35 @@
             "title": "Chapitres (commentaires)",
             "hint": "Horodatages trouvés dans les commentaires",
             "none": "Ouvre les commentaires pour que j'y cherche des chapitres."
+        },
+        "pip": {
+            "title": "Mini lecteur",
+            "fullscreen": "Passer en plein écran",
+            "corner": "Coin",
+            "size": "Taille",
+            "color": "Couleur du cadre",
+            "close": "Fermer le mini lecteur",
+            "closed": "Mini lecteur fermé",
+            "onBack": "Retour = mini lecteur",
+            "onBackHint": "Retour pendant une vidéo la réduit au lieu de quitter",
+            "corners": {
+                "bottomRight": "Bas à droite",
+                "topRight": "Haut à droite",
+                "topLeft": "Haut à gauche",
+                "bottomLeft": "Bas à gauche"
+            },
+            "sizes": {
+                "small": "Petit",
+                "medium": "Moyen",
+                "large": "Grand"
+            },
+            "colors": {
+                "white": "Blanc",
+                "red": "Rouge",
+                "blue": "Bleu",
+                "green": "Vert",
+                "gray": "Gris foncé"
+            }
         }
     }
 }

@@ -44,10 +44,10 @@ function moreSettings() {
         window.h5vcc.tizentube.HasSystemFeature('android.software.picture_in_picture');
     return {
         loop: extras.loop,
+        miniPlayer: buttonItem({ title: t('player.miniPlayer') }, { icon: 'CLEAR_COOKIES' }, actionCommands('ENTER_MP')),
         others: [
             extras.restart,
             extras.undo,
-            buttonItem({ title: t('player.miniPlayer') }, { icon: 'CLEAR_COOKIES' }, actionCommands('ENTER_MP')),
             pip && buttonItem({ title: t('player.pictureInPicture') }, { icon: 'TV' },
                 actionCommands('ENTER_PIP', { signalAction: { signal: 'POPUP_BACK' } })),
             extras.bookmarks,
@@ -64,10 +64,10 @@ function moreSettings() {
 function insertVideoSettings(items) {
     // Déjà rangé : la même fenêtre peut être traitée deux fois.
     if (items.some((item) => actionsOf(item).indexOf('TTX_VIDEO_MORE') !== -1)) return;
-    const { loop, others } = moreSettings();
+    const { loop, miniPlayer, others } = moreSettings();
     const { visible, hidden } = splitVideoSettings(items);
     const more = others.concat(hidden).map(closingBoth);
-    items.splice(0, items.length, ...visible, loop,
+    items.splice(0, items.length, ...visible, loop, miniPlayer,
         submenu(t('player.moreOptions'), 'TTX_VIDEO_MORE', t('player.moreOptionsHint'), 'SETTINGS', more));
 }
 

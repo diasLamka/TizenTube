@@ -1,9 +1,45 @@
 // Picture in Picture Mode for TizenTube
 
 import resolveCommand from "../resolveCommand.js";
+import { configRead } from "../config.js";
+import { pipLayout } from "./extras/pipState.js";
+import { currentVideo } from "./extras/player.js";
 
 window.isPipPlaying = false;
 let PlayerService = null;
+let pipPlayerElements = null;
+window.ttxPipTitle = '';
+window.ttxPipStartedAt = 0;
+
+// Place la vidéo selon le coin et la taille choisis dans les réglages.
+export function applyPipLayout(video = document.querySelector('video')) {
+    if (!video) return;
+    const layout = pipLayout(configRead('pipCorner'), configRead('pipSize'), window.innerWidth, window.innerHeight);
+    video.style.removeProperty('inset');
+    video.style.width = `${layout.width}px`;
+    video.style.height = `${layout.height}px`;
+    video.style.top = `${layout.top}px`;
+    video.style.left = `${layout.left}px`;
+    video.ttxPipPlaced = `${video.style.left}|${video.style.top}`;
+    window.ttxPipStartedAt = Date.now();
+}
+
+// Ferme le mini lecteur : la lecture s'arrête et la vidéo disparaît.
+export function closePip() {
+    const video = document.querySelector('video');
+    if (video) {
+        video.pause();
+        ['width', 'height', 'top', 'left'].forEach((name) => video.style.removeProperty(name));
+        video.ttxPipPlaced = null;
+    }
+    if (pipPlayerElements) {
+        pipPlayerElements.container.style.zIndex = '';
+        pipPlayerElements.player.style.display = '';
+        pipPlayerElements.player.style.backgroundColor = '';
+    }
+    window.isPipPlaying = false;
+    window.ttxPipTitle = '';
+}
 
 function pipLoad() {
     const mappings = Object.values(window._yttv).find(a => a && a.mappings);
@@ -30,11 +66,13 @@ if (document.readyState === 'complete') {
 
 function enablePip() {
     if (!PlayerService) return;
+    window.ttxPipTitle = currentVideo().title || '';
     const timestamp = Math.floor(document.querySelector('video').currentTime);
     const videoElement = document.querySelector('video');
 
     const ytlrPlayer = document.querySelector('ytlr-player');
     const ytlrPlayerContainer = document.querySelector('ytlr-player-container');
+    pipPlayerElements = { player: ytlrPlayer, container: ytlrPlayerContainer };
 
     const observer = new MutationObserver((mutations) => {
         mutations.forEach((mutation) => {
@@ -50,13 +88,7 @@ function enablePip() {
                     setTimeout(setStyles, 500);
 
                     function onPipEnter() {
-                        videoElement.style.removeProperty('inset');
-                        const pipWidth = window.innerWidth / 3.5;
-                        const pipHeight = window.innerHeight / 3.5;
-                        videoElement.style.width = `${pipWidth}px`;
-                        videoElement.style.height = `${pipHeight}px`;
-                        videoElement.style.top = '68vh';
-                        videoElement.style.left = '68vw';
+                        applyPipLayout(videoElement);
 
                         window.isPipPlaying = true;
                         videoElement.removeEventListener('play', onPipEnter);
@@ -94,6 +126,7 @@ function pipToFullscreen() {
     };
     resolveCommand(command);
     window.isPipPlaying = false;
+    window.ttxPipTitle = '';
 };
 
 const originalClasses = {

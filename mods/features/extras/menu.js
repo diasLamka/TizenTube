@@ -23,6 +23,7 @@ import { newActions, newEntries } from './newMenus.js';
 import './history.js';
 import { queueSummary } from './queue.js';
 import { toolActions } from './toolMenus.js';
+import { pipActions } from './pipControls.js';
 import { SEEK_CHOICES, seekLabel, isLooping, toggleLoop, restartVideo } from './playback.js';
 import { applyOriginalAudio } from './originalAudio.js';
 import { commentLinksOf, rememberTitle, titleKey, setTitleFetcher } from './commentLinks.js';
@@ -50,6 +51,7 @@ function mainMenu(update, selected) {
         open(t('extras.zoom.title'), 'TTX_ZOOM_MENU', zoomChoiceLabel(zoomSelection()), 'TV'),
         open(t('extras.bar.title'), 'TTX_BAR_MENU', undefined, 'TV'),
         open(t('extras.playback.title'), 'TTX_PLAYBACK_MENU', undefined, 'SKIP_NEXT'),
+        open(t('extras.pip.title'), 'TTX_PIP_MENU', undefined, 'TV'),
         open(t('extras.keys.title'), 'TTX_KEYS_MENU', String(Object.keys(configRead('keyActions')).length), 'SETTINGS'),
         { action: 'TTX_TOGGLE_CHANNEL_SPEED', item: button(t('extras.speed.perChannel'), 'TTX_TOGGLE_CHANNEL_SPEED', undefined, { icon: 'SLOW_MOTION_VIDEO', state: checkState(configRead('rememberSpeedPerChannel')) }) },
         open(t('extras.speed.saved'), 'TTX_SPEEDS_MENU', String(Object.keys(configRead('channelSpeeds')).length), 'SLOW_MOTION_VIDEO'),
@@ -72,6 +74,7 @@ export function settingsEntries(group) {
             entry(t('extras.bar.title'), 'TTX_BAR_MENU', undefined, 'TV'),
             entry(t('extras.sleep.title'), 'TTX_SLEEP_MENU', describeSleepTimer(), 'TIMER'),
             entry(t('extras.zoom.title'), 'TTX_ZOOM_MENU', zoomChoiceLabel(zoomSelection()), 'TV'),
+            entry(t('extras.pip.title'), 'TTX_PIP_MENU', undefined, 'TV'),
             entry(t('extras.profile.title'), 'TTX_PROFILE_MENU', undefined, 'SETTINGS'),
             { name: t('extras.speed.perChannel'), icon: 'SLOW_MOTION_VIDEO', value: 'rememberSpeedPerChannel' },
             entry(t('extras.speed.saved'), 'TTX_SPEEDS_MENU', count(Object.keys(configRead('channelSpeeds'))), 'SLOW_MOTION_VIDEO')
@@ -315,6 +318,7 @@ const actions = {
     ...queueActions,
     ...newActions,
     ...toolActions,
+    ...pipActions,
     TTX_MENU: () => mainMenu(false),
     TTX_VIDEO_MORE: (items) => show(t('player.moreOptions'), '', items, 'ttx-video-more', false),
     TTX_CLOSE_PARENT: () => setTimeout(() => resolveCommand(back), 900),
