@@ -17,11 +17,16 @@ let rounded = null;
 
 function overlayHost() {
     const clock = document.getElementById('tizentube-clock');
-    if (clock) return clock;
+    if (clock) {
+        // L'interface de YouTube recouvre les éléments sans z-index : le conteneur passe au premier plan.
+        clock.style.zIndex = '2147483646';
+        clock.style.pointerEvents = 'none';
+        return clock;
+    }
     if (host && host.isConnected) return host;
     host = document.createElement('div');
     host.id = 'ttx-overlay-host';
-    host.setAttribute('style', 'position:absolute;height:45rem;width:80rem;top:50%;left:50%;margin-top:-22.5rem;margin-left:-40rem;pointer-events:none;');
+    host.setAttribute('style', 'position:absolute;height:45rem;width:80rem;top:50%;left:50%;margin-top:-22.5rem;margin-left:-40rem;pointer-events:none;z-index:2147483646;');
     document.body.appendChild(host);
     return host;
 }
@@ -36,23 +41,7 @@ function pipRect(video) {
     return rect.width && rect.width < window.innerWidth / 2 ? rect : null;
 }
 
-let note = null;
-function debug() {
-    const parent = overlayHost();
-    if (!note) {
-        note = document.createElement('div');
-        note.setAttribute('style', 'position:absolute;left:0;top:0;z-index:9999;background:#c00;color:#fff;font:24px monospace;padding:4px 8px;');
-    }
-    if (note.parentNode !== parent) parent.appendChild(note);
-    const videos = document.querySelectorAll('video');
-    const v = videos[0];
-    const b = v && v.getBoundingClientRect();
-    const o = parent.getBoundingClientRect();
-    note.textContent = `n=${videos.length} flag=${window.isPipPlaying} l=${v && v.style.left} t=${v && v.style.top} r=${b ? [b.left, b.top, b.width, b.height].map(Math.round).join(',') : '-'} org=${[o.left, o.top, o.width, o.height].map(Math.round).join(',')} fr=${frame ? frame.style.display + '@' + (frame.parentNode && frame.parentNode.id) : 'none'} w=${window.innerWidth}`;
-}
-
 function update() {
-    debug();
     const video = document.querySelector('video');
     const rect = pipRect(video);
     const unit = window.innerWidth / 100;
@@ -85,7 +74,7 @@ function update() {
 }
 
 function safeUpdate() {
-    try { update(); } catch (error) { if (note) note.textContent = 'erreur ' + (error && error.message); }
+    try { update(); } catch (error) { /* un échec ne doit pas gêner la lecture */ }
 }
 
 setInterval(safeUpdate, 200);
