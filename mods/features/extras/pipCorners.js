@@ -10,6 +10,7 @@
 
 import { configRead } from '../../config.js';
 import { PIP_COLORS, isPipVideo } from './pipState.js';
+import { applyPipLayout } from '../pictureInPicture.js';
 
 // Rayon et épaisseur en centièmes de largeur d'écran. L'épaisseur doit dépasser
 // 0,42 fois le rayon pour que les coins carrés restent entièrement cachés.
@@ -65,6 +66,8 @@ function hideAll() {
 
 function update() {
     const video = document.querySelector('video');
+    // Le mini lecteur est actif mais YouTube a remis sa propre taille (vidéo lancée puis Retour aussitôt) : on la reprend.
+    if (video && window.isPipPlaying && !isPipVideo(video, false)) applyPipLayout(video);
     const rect = pipRect(video);
     const unit = window.innerWidth / 100;
 
