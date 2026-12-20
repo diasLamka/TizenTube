@@ -25,13 +25,14 @@ let debugBadge = null;
 function debug() {
     if (!debugBadge) {
         debugBadge = document.createElement('div');
-        debugBadge.setAttribute('style', 'position:fixed;left:0;bottom:0;z-index:99999;padding:0.3vw 0.6vw;background:rgba(200,0,0,0.85);color:#fff;font:1.3vw monospace;pointer-events:none;max-width:60vw;');
+        debugBadge.setAttribute('style', 'position:absolute;left:0;top:92%;z-index:99999;padding:4px 8px;background:rgba(200,0,0,0.9);color:#fff;font:24px monospace;pointer-events:none;max-width:1200px;');
         document.body.appendChild(debugBadge);
     }
     const videos = document.querySelectorAll('video');
     const v = videos[0];
     const b = v && v.getBoundingClientRect();
-    debugBadge.textContent = `PIP debug n=${videos.length} flag=${window.isPipPlaying} left=${v && v.style.left} top=${v && v.style.top} rect=${b ? [b.left, b.top, b.width, b.height].map(Math.round).join(',') : '-'} frame=${frame ? frame.style.display : 'none'} win=${window.innerWidth}`;
+    let sha = '?'; try { sha = (localStorage.getItem('ttx_live_sha') || '-').slice(0, 7); } catch (e) { /* sans importance */ }
+    debugBadge.textContent = `v${sha} PIP debug n=${videos.length} flag=${window.isPipPlaying} left=${v && v.style.left} top=${v && v.style.top} rect=${b ? [b.left, b.top, b.width, b.height].map(Math.round).join(',') : '-'} frame=${frame ? frame.style.display : 'none'} win=${window.innerWidth}`;
 }
 
 function update() {
