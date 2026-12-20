@@ -62,9 +62,13 @@ const extra = new Set();
 let lastKeyAt = 0;
 window.addEventListener('keydown', () => { lastKeyAt = Date.now(); }, true);
 
-function isRed(color) {
-    const channels = (color || '').match(/\d+/g);
-    return !!channels && Number(channels[0]) >= 170 && Number(channels[1]) <= 90 && Number(channels[2]) <= 110;
+// La barre visée est un dégradé (image de fond) rouge, pas une couleur de fond unie : on regarde les deux.
+function isRed(style) {
+    const found = ((style.backgroundColor || '') + ' ' + (style.backgroundImage || '')).match(/rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+/g) || [];
+    return found.some((color) => {
+        const channels = color.match(/\d+/g);
+        return Number(channels[0]) >= 170 && Number(channels[1]) <= 90 && Number(channels[2]) <= 110;
+    });
 }
 
 function scanScrub() {
@@ -75,23 +79,6 @@ function scanScrub() {
         extra.clear();
         return;
     }
-    try {
-        const rows = [];
-        Array.prototype.forEach.call(document.querySelectorAll('*'), (el) => {
-            const r = el.getBoundingClientRect();
-            if (r.top < 690 || r.top > 730 || r.height < 2 || r.height > 40 || Math.abs(r.left - 96) > 6) return;
-            const c = window.getComputedStyle(el);
-            rows.push(el.tagName.toLowerCase() + '.' + String(el.className).slice(0, 25) + ' w' + Math.round(r.width) + ' bg=' + c.backgroundColor + ' img=' + c.backgroundImage.slice(0, 20) + ' in=' + !!el.closest('ytlr-watch-default'));
-        });
-        const host = document.getElementById('tizentube-clock');
-        if (host) {
-            host.style.zIndex = '2147483646';
-            let note = document.getElementById('ttx-dbg');
-            if (!note) { note = document.createElement('div'); note.id = 'ttx-dbg'; host.appendChild(note); }
-            note.style.cssText = 'position:absolute;left:0;top:0;z-index:9999;background:#000;color:#0f0;font:14px monospace;padding:4px;white-space:pre;';
-            note.textContent = rows.join('\n');
-        }
-    } catch (e) { }
     const found = findBar(watch, video, { width: window.innerWidth, height: window.innerHeight });
     if (!found) return;
     const track = found.track.getBoundingClientRect();
@@ -99,7 +86,7 @@ function scanScrub() {
         if (element === found.track || element.hasAttribute(FLAG) || element.closest('.ttx-segments')) return;
         const rect = element.getBoundingClientRect();
         if (Math.abs(rect.left - track.left) > 3 || Math.abs(rect.top - track.top) > 40 || rect.height < 2 || rect.height > 40 || rect.width < 1 || rect.width > track.width + 3) return;
-        if (!isRed(window.getComputedStyle(element).backgroundColor)) return;
+        if (!isRed(window.getComputedStyle(element))) return;
         element.setAttribute(FLAG, '1');
         extra.add(element);
     });
