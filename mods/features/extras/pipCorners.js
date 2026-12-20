@@ -85,3 +85,14 @@ function safeUpdate() {
 setInterval(safeUpdate, 200);
 ['playing', 'loadedmetadata', 'emptied'].forEach((type) => document.addEventListener(type, update, true));
 window.addEventListener('hashchange', update);
+
+// Diagnostic : prouve que ce module est chargé, indépendamment du mini lecteur.
+setTimeout(() => {
+    try {
+        const mark = document.createElement('div');
+        mark.setAttribute('style', 'position:fixed;left:0;top:0;z-index:2147483647;background:#c00;color:#fff;font:28px monospace;padding:6px 12px;');
+        mark.textContent = 'pipCorners charge ' + (window.localStorage.getItem('ttx_live_sha') || '?').slice(0, 7);
+        (document.body || document.documentElement).appendChild(mark);
+        setTimeout(() => mark.remove(), 120000);
+    } catch (error) { /* diagnostic seulement */ }
+}, 4000);
