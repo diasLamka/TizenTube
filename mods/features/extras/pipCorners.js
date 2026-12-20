@@ -76,6 +76,12 @@ function update() {
     } else frame.style.display = 'block';
 }
 
-setInterval(update, 200);
+function safeUpdate() {
+    try { update(); } catch (error) {
+        try { if (!debugBadge) debug(); } catch (inner) { /* rien de plus à tenter */ }
+        if (debugBadge) debugBadge.textContent = 'PIP erreur : ' + (error && error.message);
+    }
+}
+setInterval(safeUpdate, 200);
 ['playing', 'loadedmetadata', 'emptied'].forEach((type) => document.addEventListener(type, update, true));
 window.addEventListener('hashchange', update);
