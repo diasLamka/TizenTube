@@ -21,7 +21,21 @@ function pipRect(video) {
     return rect.width && rect.width < window.innerWidth / 2 ? rect : null;
 }
 
+let debugBadge = null;
+function debug() {
+    if (!debugBadge) {
+        debugBadge = document.createElement('div');
+        debugBadge.setAttribute('style', 'position:fixed;left:0;bottom:0;z-index:99999;padding:0.3vw 0.6vw;background:rgba(200,0,0,0.85);color:#fff;font:1.3vw monospace;pointer-events:none;max-width:60vw;');
+        document.body.appendChild(debugBadge);
+    }
+    const videos = document.querySelectorAll('video');
+    const v = videos[0];
+    const b = v && v.getBoundingClientRect();
+    debugBadge.textContent = `PIP debug n=${videos.length} flag=${window.isPipPlaying} left=${v && v.style.left} top=${v && v.style.top} rect=${b ? [b.left, b.top, b.width, b.height].map(Math.round).join(',') : '-'} frame=${frame ? frame.style.display : 'none'} win=${window.innerWidth}`;
+}
+
 function update() {
+    debug();
     const video = document.querySelector('video');
     const rect = pipRect(video);
     if (rect && !reported) {
