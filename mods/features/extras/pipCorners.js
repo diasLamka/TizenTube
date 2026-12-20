@@ -41,6 +41,20 @@ function pipRect(video) {
     return rect.width && rect.width < window.innerWidth / 2 ? rect : null;
 }
 
+let note = null;
+function debug(rect, parent) {
+    if (!note) {
+        note = document.createElement('div');
+        note.setAttribute('style', 'position:absolute;left:500px;top:0;z-index:9999;background:#c00;color:#fff;font:24px monospace;padding:4px 8px;');
+    }
+    if (note.parentNode !== parent) parent.appendChild(note);
+    const v = document.querySelector('video');
+    const b = v && v.getBoundingClientRect();
+    const o = parent.getBoundingClientRect();
+    const f = frame && frame.getBoundingClientRect();
+    note.textContent = `rect=${rect ? 'oui' : 'non'} v=${b ? [b.left, b.top, b.width, b.height].map(Math.round).join(',') : '-'} org=${[o.left, o.top].map(Math.round)} fr=${f ? [f.left, f.top, f.width, f.height].map(Math.round).join(',') : '-'} z=${parent.style.zIndex} vis=${getComputedStyle(parent).visibility}/${getComputedStyle(parent).opacity}/${getComputedStyle(parent).display}`;
+}
+
 function update() {
     const video = document.querySelector('video');
     const rect = pipRect(video);
@@ -59,6 +73,7 @@ function update() {
         video.style.setProperty('border-radius', `${RADIUS * unit}px`, 'important');
     }
     const parent = overlayHost();
+    debug(rect, parent);
     if (!frame) {
         frame = document.createElement('div');
         frame.id = 'ttx-pip-frame';
@@ -66,7 +81,7 @@ function update() {
     if (frame.parentNode !== parent) parent.appendChild(frame);
     const origin = parent.getBoundingClientRect();
     const border = BORDER * unit;
-    const style = `position:absolute;display:block;box-sizing:border-box;pointer-events:none;z-index:9997;left:${rect.left - origin.left - border}px;top:${rect.top - origin.top - border}px;width:${rect.width + 2 * border}px;height:${rect.height + 2 * border}px;border:${border}px solid #272727;border-radius:${(RADIUS + BORDER) * unit}px;box-shadow:0 ${0.4 * unit}px ${1.6 * unit}px rgba(0,0,0,0.6);`;
+    const style = `position:absolute;display:block;box-sizing:border-box;pointer-events:none;z-index:9997;left:${rect.left - origin.left - border}px;top:${rect.top - origin.top - border}px;width:${rect.width + 2 * border}px;height:${rect.height + 2 * border}px;border:${border}px solid #ff00ff;border-radius:${(RADIUS + BORDER) * unit}px;box-shadow:0 ${0.4 * unit}px ${1.6 * unit}px rgba(0,0,0,0.6);`;
     if (frame.ttxStyle !== style) {
         frame.ttxStyle = style;
         frame.setAttribute('style', style);
