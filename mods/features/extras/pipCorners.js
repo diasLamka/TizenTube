@@ -17,6 +17,7 @@ import { applyPipLayout } from '../pictureInPicture.js';
 const RADIUS = 1.4;
 const BORDER = 0.65;
 
+window.ttxDebugPip = true;
 let host = null;
 
 function overlayHost() {
@@ -71,6 +72,12 @@ function update() {
     const rect = pipRect(video);
     const unit = window.innerWidth / 100;
 
+    if (window.ttxDebugPip) {
+        const note = piece('ttx-pip-debug', overlayHost());
+        const r = video ? video.getBoundingClientRect() : null;
+        setStyle(note, 'position:absolute;left:0;top:0;z-index:9999;background:#000;color:#0f0;font:16px monospace;padding:4px;');
+        note.textContent = 'v=' + !!video + ' style=[' + (video ? video.style.cssText : '') + '] rect=' + (r ? [r.left, r.top, r.width, r.height].map(Math.round) : '') + ' flag=' + window.isPipPlaying;
+    }
     if (!rect) return hideAll();
     const parent = overlayHost();
     const origin = parent.getBoundingClientRect();
