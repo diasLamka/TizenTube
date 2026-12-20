@@ -6,7 +6,6 @@ import updateStyle from './theme.js';
 import { showToast } from './ytUI.js';
 import modernUI from './settings.js';
 import resolveCommand, { patchResolveCommand } from '../resolveCommand.js';
-import { pipToFullscreen } from '../features/pictureInPicture.js';
 import getCommandExecutor from './customCommandExecution.js';
 import { t } from 'i18next';
 
@@ -208,9 +207,10 @@ function execute_once_dom_loaded() {
       // Right key, for PiP
       if (evt.type === 'keydown') {
         if (document.querySelector('ytlr-search-text-box > .zylon-focus') && window.isPipPlaying) {
-          const ytlrPlayer = document.querySelector('ytlr-player');
-          ytlrPlayer.style.setProperty('background-color', 'rgb(0, 0, 0)');
-          pipToFullscreen();
+          // Droite depuis la recherche : le menu du mini lecteur (plein écran, coin, taille, fermeture) s'ouvre.
+          evt.preventDefault();
+          evt.stopPropagation();
+          resolveCommand({ customAction: { action: 'TTX_PIP_MENU' } });
         }
       }
     };
