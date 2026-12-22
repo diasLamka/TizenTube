@@ -201,6 +201,14 @@ export default function modernUI(update, parameters) {
                     value: 'enableChapters'
                 },
                 {
+                    name: t('extras.hide.members'),
+                    value: 'hideMembersOnly'
+                },
+                {
+                    name: t('extras.hide.upcoming'),
+                    value: 'hideUpcoming'
+                },
+                {
                     name: t('settings.options.misc.options.longPress'),
                     value: 'enableLongPress'
                 },

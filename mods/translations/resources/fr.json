@@ -336,6 +336,7 @@
         "back": "Retour"
     },
     "extras": {
+        "hide": {"members": "Masquer les vidéos réservées aux membres", "upcoming": "Masquer les vidéos à venir"},
         "title": "Mes ajouts",
         "queue": {
             "title": "File d'attente",

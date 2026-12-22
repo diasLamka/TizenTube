@@ -77,8 +77,21 @@ export function durationOf(item) {
     return null;
 }
 
+// Repères posés par YouTube sur la vignette. Un titre ne peut pas les imiter : ses guillemets sont échappés.
+const MEMBERS = /"(?:style|badgeStyle)":"BADGE_(?:STYLE_TYPE_)?MEMBERS_ONLY"/;
+const UPCOMING = /"upcomingEventData":|"style":"UPCOMING"|"thumbnailBadgeViewModel":\{[^{}]*"text":"(?:À venir|Upcoming)"/;
+
+export function isUnplayable(item, hide) {
+    if (!item || (!item.tileRenderer && !item.lockupViewModel)) return false;
+    if (!hide.members && !hide.upcoming) return false;
+    const text = JSON.stringify(item);
+    return (hide.members && MEMBERS.test(text)) || (hide.upcoming && UPCOMING.test(text));
+}
+
 export function filterFeed(items, channelOf, page = location.hash) {
     let result = items;
+    const hide = { members: configRead('hideMembersOnly'), upcoming: configRead('hideUpcoming') };
+    if (hide.members || hide.upcoming) result = result.filter((item) => !isUnplayable(item, hide));
     if (state.maxMinutes) {
         result = result.filter((item) => {
             const length = durationOf(item);

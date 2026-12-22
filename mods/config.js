@@ -22,6 +22,8 @@ export const defaultConfig = {
   enableFixedUI: (window.h5vcc) ? false : true,
   enableHqThumbnails: false,
   enableChapters: true,
+  hideMembersOnly: true,
+  hideUpcoming: true,
   enableLongPress: true,
   enableShorts: true,
   dontCheckUpdateUntil: 0,

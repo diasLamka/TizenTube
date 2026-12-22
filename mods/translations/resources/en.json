@@ -333,6 +333,7 @@
         }
     },
     "extras": {
+        "hide": {"members": "Hide members-only videos", "upcoming": "Hide upcoming videos"},
         "title": "My additions",
         "queue": {
             "title": "Queue",
