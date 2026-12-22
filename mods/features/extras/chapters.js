@@ -5,7 +5,7 @@ import resolveCommand from '../../resolveCommand.js';
 import { chapterMarkers } from '../../ui/chapters.js';
 import { chaptersFromText } from './lists.js';
 import { button } from './menuKit.js';
-import { openChapterList, showChapterStrip, hideChapterStrip } from './chapterList.js';
+import { openChapterList, setStripProvider } from './chapterList.js';
 import { t } from 'i18next';
 
 // Par vidéo : la liste des chapitres (vide s'il n'y en a pas), ou la promesse qui la cherche.
@@ -45,22 +45,14 @@ function show(videoId, chapters, duration) {
 
 const boards = new Map(); // videoId -> planches d'aperçus
 
-// La rangée suit l'ouverture et la fermeture du panneau « Description ».
-function syncStrip() {
-    const videoId = (window.location.hash.match(/[?&]v=([\w-]{11})/) || [])[1];
-    const label = t('player.chapters.title');
-    const open = videoId && boards.has(videoId) && !document.querySelector('.ttx-chapters')
-        && Array.prototype.some.call(document.querySelectorAll('ytlr-engagement-panel-section-list-renderer'), (panel) => {
-            const rect = panel.getBoundingClientRect();
-            return rect.width > 0 && rect.left < window.innerWidth && rect.right > 0 && panel.textContent.indexOf(label) !== -1;
-        });
-    if (!open) return hideChapterStrip();
-    load(videoId).then((chapters) => {
-        if (chapters.length) showChapterStrip(videoId, chapters, boards.get(videoId));
-    });
-}
+// Chapitres déjà trouvés, pour ouvrir la rangée dès l'appui sur la télécommande.
+const ready = new Map();
 
-setInterval(syncStrip, 500);
+setStripProvider(() => {
+    const videoId = (window.location.hash.match(/[?&]v=([\w-]{11})/) || [])[1];
+    const chapters = ready.get(videoId);
+    return chapters && chapters.length && boards.has(videoId) ? { chapters, spec: boards.get(videoId) } : null;
+});
 
 export function showChapterList(videoId) {
     load(videoId).then((chapters) => openChapterList(chapters, boards.get(videoId)));
@@ -100,6 +92,8 @@ export function captureChapters(response) {
     setTimeout(() => {
         if (!duration || window.location.hash.indexOf(videoId) === -1) return;
         load(videoId).then((chapters) => {
+            if (ready.size >= 20) ready.delete(ready.keys().next().value);
+            ready.set(videoId, chapters);
             // Deux essais : la page de lecture peut remplacer les repères en finissant de se charger.
             [500, 5000].forEach((delay) => setTimeout(() => show(videoId, chapters, duration), delay));
         });
