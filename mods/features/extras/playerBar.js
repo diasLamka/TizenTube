@@ -4,12 +4,12 @@ import { configRead, configChangeEmitter } from '../../config.js';
 import { findBar } from './barGeometry.js';
 import { currentVideo, formatDuration, onWatchPage, visibleTimeLabel } from './player.js';
 
-export const BAR_COLORS = ['default', '#ff0033', '#ff9100', '#ffd600', '#2ba640', '#3ea6ff', '#b388ff', '#ff5fa2'];
+export const BAR_COLORS = ['default', '#ff0033', '#ff9100', '#ffd600', '#2ba640', '#3ea6ff', '#b388ff', '#ff5fa2', 'gradient'];
 export const BAR_SIZES = [0.5, 1, 2, 3];
 
 const COLOR_NAMES = {
     'default': 'default', '#ff0033': 'red', '#ff9100': 'orange', '#ffd600': 'yellow',
-    '#2ba640': 'green', '#3ea6ff': 'blue', '#b388ff': 'purple', '#ff5fa2': 'pink'
+    '#2ba640': 'green', '#3ea6ff': 'blue', '#b388ff': 'purple', '#ff5fa2': 'pink', 'gradient': 'gradient'
 };
 const SIZE_NAMES = { 0.5: 'thin', 1: 'normal', 2: 'thick', 3: 'thicker' };
 
@@ -22,6 +22,11 @@ export const isHexColor = (color) => /^#[0-9a-f]{6}$/i.test(color);
 
 export const barColorLabel = (color) => COLOR_NAMES[color] ? t(`extras.bar.colors.${COLOR_NAMES[color]}`)
     : isHexColor(color) ? color.toUpperCase() : t('extras.bar.colors.default');
+
+// Une couleur unie, ou le dégradé qui suit la progression.
+const isPaint = (color) => color === 'gradient' || isHexColor(color);
+// « fixed » cale le dégradé sur l'écran : il reste continu d'un chapitre à l'autre.
+const GRADIENT = 'linear-gradient(90deg, #3ea6ff, #b388ff 35%, #ff5fa2 65%, #ff0033)';
 
 // Couleur essayée dans le sélecteur, avant d'être choisie.
 let preview = null;
@@ -41,6 +46,7 @@ function barStyle() {
     const size = Number(configRead('progressBarSize'));
     let css = '';
     if (isHexColor(color)) css += `[${FLAG}] { background: ${color} !important; background-image: none !important; }`;
+    if (color === 'gradient') css += `[${FLAG}] { background-image: ${GRADIENT} !important; background-attachment: fixed !important; }`;
     if (size !== 1 && BAR_SIZES.indexOf(size) !== -1) css += `[${SIZE_FLAG}] { transform: scaleY(${size}) !important; }`;
     const shade = SHADES[configRead('controlsShade')];
     if (shade) css += `ytlr-watch-default [idomkey="shadow"] { background: ${shade} !important; }`;
@@ -74,7 +80,7 @@ function isRed(style) {
 function scanScrub() {
     const watch = document.querySelector('ytlr-watch-default');
     const video = document.querySelector('video');
-    const wantColor = isHexColor(preview || configRead('progressBarColor'));
+    const wantColor = isPaint(preview || configRead('progressBarColor'));
     if (!wantColor || !watch || !video || !video.duration || !isFinite(video.duration) || Date.now() - lastKeyAt > 4000) {
         extra.clear();
         return;
@@ -83,7 +89,7 @@ function scanScrub() {
     if (!found) return;
     const track = found.track.getBoundingClientRect();
     Array.prototype.forEach.call(watch.querySelectorAll('div'), (element) => {
-        if (element === found.track || element.hasAttribute(FLAG) || element.closest('.ttx-segments')) return;
+        if (element === found.track || element.hasAttribute(FLAG) || element.closest('.ttx-segments') || /chapter/.test(element.getAttribute('idomkey') || '')) return;
         const rect = element.getBoundingClientRect();
         if (Math.abs(rect.left - track.left) > 3 || Math.abs(rect.top - track.top) > 40 || rect.height < 2 || rect.height > 40 || rect.width < 1 || rect.width > track.width + 3) return;
         if (!isRed(window.getComputedStyle(element))) return;
@@ -99,11 +105,25 @@ function stillRight(video) {
     return Math.abs(bar.played.getBoundingClientRect().width - width * (video.currentTime / video.duration)) <= Math.max(8, width * 0.03);
 }
 
+// Avec des chapitres, la barre est faite d'un élément par chapitre : on colore le chapitre en cours
+// (sa partie lue), ceux qui le précèdent et ceux que YouTube peint en rouge quand on avance.
+function chapterFills(watch) {
+    const current = watch.querySelector('[idomkey="current-chapter"]');
+    const limit = current ? current.getBoundingClientRect().left : null;
+    const segments = Array.prototype.slice.call(watch.querySelectorAll('[idomkey^="chapter-"]'));
+    const played = segments.filter((element) => {
+        // La couleur d'origine n'est lisible que sans notre marquage.
+        element.removeAttribute(FLAG);
+        return isRed(window.getComputedStyle(element)) || (limit !== null && element.getBoundingClientRect().right <= limit + 1);
+    });
+    return current ? played.concat(current) : played;
+}
+
 function recolorBar() {
     const video = document.querySelector('video');
     const watch = document.querySelector('ytlr-watch-default');
     const size = Number(configRead('progressBarSize'));
-    const wantColor = isHexColor(preview || configRead('progressBarColor'));
+    const wantColor = isPaint(preview || configRead('progressBarColor'));
     const wantSize = size !== 1 && BAR_SIZES.indexOf(size) !== -1;
     const playing = (wantColor || wantSize) && watch && video && isFinite(video.duration) && video.duration;
     // Commandes cachées : la barre n'est pas à l'écran, rien à faire pendant que la vidéo joue.
@@ -112,7 +132,8 @@ function recolorBar() {
     else if (!stillRight(video)) bar = findBar(watch, video, { width: window.innerWidth, height: window.innerHeight });
     // Les segments de SponsorBlock suivent la barre : même agrandissement, sinon ils restent fins.
     const sized = bar && wantSize ? [bar.track].concat(Array.prototype.slice.call(document.querySelectorAll('.ttx-segments'))) : [];
-    const colored = bar && wantColor && bar.played ? [bar.played] : [];
+    const chapterBar = wantColor && playing ? chapterFills(watch) : [];
+    const colored = chapterBar.length ? chapterBar : bar && wantColor && bar.played ? [bar.played] : [];
     // Remis à normal : tout ce qui a été marqué et ne l'est plus perd son marquage, rien d'autre à défaire.
     unmark(FLAG, colored.concat(Array.from(extra).filter((element) => element.isConnected)));
     unmark(SIZE_FLAG, sized);

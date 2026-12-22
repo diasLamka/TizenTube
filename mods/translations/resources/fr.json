@@ -411,6 +411,7 @@
             "color": "Couleur",
             "size": "Épaisseur",
             "colors": {
+                "gradient": "Dégradé",
                 "default": "D'origine",
                 "red": "Rouge",
                 "orange": "Orange",

@@ -408,6 +408,7 @@
             "color": "Colour",
             "size": "Thickness",
             "colors": {
+                "gradient": "Gradient",
                 "default": "Original",
                 "red": "Red",
                 "orange": "Orange",
