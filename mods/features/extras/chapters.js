@@ -5,6 +5,8 @@ import resolveCommand from '../../resolveCommand.js';
 import { chapterMarkers } from '../../ui/chapters.js';
 import { chaptersFromText } from './lists.js';
 import { button } from './menuKit.js';
+import { openChapterList } from './chapterList.js';
+import { t } from 'i18next';
 
 // Par vidéo : la liste des chapitres (vide s'il n'y en a pas), ou la promesse qui la cherche.
 const known = new Map();
@@ -41,14 +43,13 @@ function show(videoId, chapters, duration) {
     resolveCommand({ loadMarkersCommand: { visibleOnLoadKeys: [entity.entityKey], entityKeys: [entity.entityKey] } });
 }
 
-const stamp = (ms) => {
-    const seconds = Math.floor(ms / 1000);
-    const two = (n) => ('0' + n).slice(-2);
-    const hours = Math.floor(seconds / 3600);
-    return `${hours ? `${hours}:${two(Math.floor(seconds / 60) % 60)}` : Math.floor(seconds / 60)}:${two(seconds % 60)}`;
-};
+const boards = new Map(); // videoId -> planches d'aperçus
 
-// La liste des chapitres, sous le texte du panneau « Description ». Un appui va au passage.
+export function showChapterList(videoId) {
+    load(videoId).then((chapters) => openChapterList(chapters, boards.get(videoId)));
+}
+
+// Sous le texte du panneau « Description » : un bouton qui ouvre la liste en images.
 function listInDescription(response) {
     const panels = response && response.engagementPanels;
     if (!Array.isArray(panels)) return;
@@ -59,8 +60,9 @@ function listInDescription(response) {
         const videoId = response.currentVideoEndpoint?.watchEndpoint?.videoId || (window.location.hash.match(/[?&]v=([\w-]{11})/) || [])[1];
         if (!videoId) return;
         load(videoId).then((chapters) => {
-            items.splice(at + 1, 0, ...chapters.map((chapter) =>
-                button(chapter.name, 'TTX_GO_TO', chapter.time / 1000, { close: true, subtitle: stamp(chapter.time), icon: 'SKIP_NEXT' })));
+            if (!chapters.length) return;
+            items.splice(at + 1, 0, button(t('player.chapters.title'), 'TTX_CHAPTER_LIST', videoId,
+                { close: true, subtitle: String(chapters.length), icon: 'SKIP_NEXT' }));
         });
     });
 }
@@ -70,6 +72,11 @@ export function captureChapters(response) {
     listInDescription(response);
     const details = response && response.videoDetails;
     if (!details || !details.videoId) return;
+    const spec = response.storyboards?.playerStoryboardSpecRenderer?.spec;
+    if (spec) {
+        if (boards.size >= 20) boards.delete(boards.keys().next().value);
+        boards.set(details.videoId, spec);
+    }
     const videoId = details.videoId;
     const duration = Number(details.lengthSeconds) * 1000;
     // Les réponses du lecteur arrivent aussi pour les aperçus : seule la vidéo ouverte compte.

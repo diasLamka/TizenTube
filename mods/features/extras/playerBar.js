@@ -156,6 +156,31 @@ function chapterFills(watch) {
     return current ? played.concat(current) : played;
 }
 
+// Au changement de chapitre, YouTube repeint en rouge : on recolore aussitôt, avant l'affichage,
+// sans attendre la prochaine vérification.
+let observed = null;
+let observer = null;
+
+function paintChapters(watch) {
+    const color = preview || configRead('progressBarColor');
+    if (!isPaint(color)) return;
+    const fills = chapterFills(watch);
+    fills.forEach((element) => element.setAttribute(FLAG, '1'));
+    if (fills.length && color === 'gradient') paintSlices(watch, fills);
+}
+
+function watchChapters(watch) {
+    if (watch === observed || typeof MutationObserver !== 'function') return;
+    if (observer) observer.disconnect();
+    observed = watch;
+    observer = new MutationObserver((mutations) => {
+        const concerned = mutations.some((mutation) => mutation.type === 'childList'
+            || /chapter/.test(mutation.target.getAttribute('idomkey') || ''));
+        if (concerned) paintChapters(watch);
+    });
+    observer.observe(watch, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'class'] });
+}
+
 function recolorBar() {
     const video = document.querySelector('video');
     const watch = document.querySelector('ytlr-watch-default');
@@ -169,6 +194,7 @@ function recolorBar() {
     else if (!stillRight(video)) bar = findBar(watch, video, { width: window.innerWidth, height: window.innerHeight });
     // Les segments de SponsorBlock suivent la barre : même agrandissement, sinon ils restent fins.
     const sized = bar && wantSize ? [bar.track].concat(Array.prototype.slice.call(document.querySelectorAll('.ttx-segments'))) : [];
+    if (watch) watchChapters(watch);
     const chapterBar = wantColor && playing ? chapterFills(watch) : [];
     const colored = chapterBar.length ? chapterBar : bar && wantColor && bar.played ? [bar.played] : [];
     // Remis à normal : tout ce qui a été marqué et ne l'est plus perd son marquage, rien d'autre à défaire.
