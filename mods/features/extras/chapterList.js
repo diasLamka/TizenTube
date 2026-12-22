@@ -76,10 +76,15 @@ function close() {
     setTimeout(() => { active = null; }, 300);
 }
 
-// Rangée horizontale affichée avec le panneau « Description », sous l'aperçu de la vidéo.
-// Gauche la prend en main ; Haut ou Retour rendent la main au panneau.
-const CARDS = 4;
+// Rangée horizontale au-dessus de la barre de lecture : Haut depuis la barre l'ouvre, comme le propose
+// YouTube, Gauche et Droite parcourent, OK lance le chapitre, Bas ou Retour referment.
+const CARDS = 5;
 let strip = null;
+let provider = null;
+
+export function setStripProvider(get) {
+    provider = get;
+}
 
 const currentIndex = (chapters) => {
     const video = document.querySelector('video');
@@ -88,56 +93,61 @@ const currentIndex = (chapters) => {
 };
 
 function renderStrip() {
-    const { root, chapters, board, selected, focused } = strip;
-    const width = Math.round(window.innerWidth * 0.14);
+    const { root, chapters, board, selected } = strip;
+    const width = Math.round(window.innerWidth * 0.165);
     const height = Math.round(width * 9 / 16);
-    const first = Math.max(0, Math.min(chapters.length - CARDS, selected - 1));
+    const first = Math.max(0, Math.min(chapters.length - CARDS, selected - 2));
+    const playing = currentIndex(chapters);
     while (root.firstChild) root.removeChild(root.firstChild);
     chapters.slice(first, first + CARDS).forEach((chapter, i) => {
-        const on = focused && first + i === selected;
-        const card = element(root, `width:${width}px;margin-right:0.6vw;padding:0.3vw;border-radius:0.6vw;background:${on ? '#fff' : 'transparent'};color:${on ? '#000' : '#fff'};`);
-        const picture = element(card, `width:${width}px;height:${height}px;border-radius:0.4vw;overflow:hidden;background-color:#000;border-bottom:${first + i === currentIndex(chapters) ? '3px solid #ff0033' : '3px solid transparent'};`);
+        const on = first + i === selected;
+        const card = element(root, `width:${width}px;margin:0 0.3vw;padding:0.4vw;border-radius:0.7vw;background:${on ? '#fff' : '#212121'};color:${on ? '#000' : '#fff'};`);
+        const picture = element(card, `width:${width}px;height:${height}px;border-radius:0.5vw;overflow:hidden;background-color:#000;`);
         fillPicture(picture, board, chapter, width, height);
-        element(card, 'font-size:1.1vw;height:1.4vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', chapter.name);
-        element(card, 'font-size:1vw;opacity:0.7;', formatDuration(Math.floor(chapter.time / 1000)));
+        element(card, 'font-size:1.2vw;height:1.6vw;margin-top:0.3vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', chapter.name);
+        element(card, `font-size:1.1vw;opacity:0.7;${first + i === playing ? 'border-bottom:3px solid #ff0033;' : 'border-bottom:3px solid transparent;'}`, formatDuration(Math.floor(chapter.time / 1000)));
     });
 }
 
-export function hideChapterStrip() {
-    if (!strip) return;
-    strip.root.parentNode.removeChild(strip.root);
-    strip = null;
+function closeStrip() {
+    const current = strip;
+    if (!current || current.closing) return;
+    current.closing = true;
+    current.root.parentNode.removeChild(current.root);
+    // Le relâchement de la touche doit encore être absorbé.
+    setTimeout(() => { strip = null; }, 300);
 }
 
-export function showChapterStrip(videoId, chapters, spec) {
-    if (strip && strip.videoId === videoId) {
-        if (!strip.focused && strip.selected !== currentIndex(chapters)) {
-            strip.selected = currentIndex(chapters);
-            renderStrip();
-        }
-        return;
-    }
-    hideChapterStrip();
+// La barre de lecture a-t-elle la main ?
+const barFocused = () => !!document.querySelector('ytlr-progress-bar.zylon-focus, ytlr-progress-bar .zylon-focus');
+
+function openStrip(event) {
+    if (event.type !== 'keydown' || event.keyCode !== KEYS.up || document.querySelector('.ttx-overlay') || !barFocused()) return;
+    const data = provider && provider();
+    if (!data) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
     const root = document.createElement('div');
-    root.className = 'ttx-strip';
-    root.setAttribute('style', 'position:fixed;left:2.6vw;bottom:0.4vw;display:flex;z-index:99998;font-family:Roboto,sans-serif;');
-    strip = { videoId, root, chapters, board: parseStoryboard(spec), selected: currentIndex(chapters), focused: false };
+    root.className = 'ttx-strip ttx-overlay';
+    root.setAttribute('style', 'position:fixed;left:0;width:100%;top:38%;display:flex;justify-content:center;z-index:99998;font-family:Roboto,sans-serif;');
+    strip = { root, chapters: data.chapters, board: parseStoryboard(data.spec), selected: currentIndex(data.chapters), closing: false };
     document.body.appendChild(root);
     renderStrip();
 }
 
 function onStripKey(event) {
-    const key = event.keyCode;
-    if (!strip.focused && key !== KEYS.left) return;
-    if (!strip.focused && event.type !== 'keydown') return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.type !== 'keydown') return;
-    if (!strip.focused) strip.focused = true;
-    else if (key === KEYS.left) strip.selected = Math.max(0, strip.selected - 1);
+    if (strip.closing || event.type !== 'keydown') return;
+    const key = event.keyCode;
+    if (key === KEYS.down || key === KEYS.back) return closeStrip();
+    if (key === KEYS.ok) {
+        if (event.repeat) return;
+        seekTo(strip.chapters[strip.selected].time / 1000);
+        return closeStrip();
+    }
+    if (key === KEYS.left) strip.selected = Math.max(0, strip.selected - 1);
     else if (key === KEYS.right) strip.selected = Math.min(strip.chapters.length - 1, strip.selected + 1);
-    else if (key === KEYS.up || key === KEYS.back) strip.focused = false;
-    else if (key === KEYS.ok) seekTo(strip.chapters[strip.selected].time / 1000);
     else return;
     renderStrip();
 }
@@ -145,6 +155,7 @@ function onStripKey(event) {
 function onKey(event) {
     if (!active) {
         if (strip) onStripKey(event);
+        else openStrip(event);
         return;
     }
     event.preventDefault();
