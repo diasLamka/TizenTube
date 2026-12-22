@@ -1,10 +1,10 @@
 // Liste verticale des chapitres : image, nom et horodatage, pilotée à la télécommande.
 // Les images sont découpées dans les planches d'aperçus qui servent à l'avance rapide.
 import { t } from 'i18next';
-import { currentVideo, seekTo, formatDuration } from './player.js';
+import { seekTo, formatDuration } from './player.js';
 
 const KEYS = { ok: 13, back: 27, up: 38, down: 40 };
-const VISIBLE = 6;
+const VISIBLE = 5;
 
 // « base|l#h#nombre#colonnes#lignes#intervalle#nom#signature|… » : un bloc par définition.
 export function parseStoryboard(spec) {
@@ -99,7 +99,7 @@ export function openChapterList(chapters, spec) {
     root.setAttribute('style', 'position:fixed;right:0;top:0;width:36%;height:100%;z-index:99999;background:#0f0f0f;color:#fff;font-family:Roboto,sans-serif;padding:1.5vw;box-sizing:border-box;');
     element(root, 'font-size:2vw;margin-bottom:1vw;', t('player.chapters.title'));
     const list = element(root, '');
-    const video = currentVideo();
+    const video = document.querySelector('video');
     const now = video ? video.currentTime * 1000 : 0;
     const selected = Math.max(0, chapters.filter((chapter) => chapter.time <= now).length - 1);
     active = { root, list, chapters, board: parseStoryboard(spec), selected, closing: false };
