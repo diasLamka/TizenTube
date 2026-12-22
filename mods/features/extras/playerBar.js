@@ -221,9 +221,18 @@ function recolorBar() {
 let sheet = null;
 let style = null;
 
+// Règles d'autres modules, ajoutées à la même feuille : la seule que la TV relit de façon sûre.
+let otherCss = '';
+
+export function addStyle(css) {
+    if (otherCss.indexOf(css) !== -1) return;
+    otherCss += css;
+    applyStyle();
+}
+
 function applyStyle() {
     const gradient = (preview || configRead('progressBarColor')) === 'gradient';
-    const css = barStyle() + (gradient ? sliceCss : '');
+    const css = barStyle() + (gradient ? sliceCss : '') + otherCss;
     if (sheet === null) {
         sheet = false;
         try {

@@ -2,6 +2,7 @@
 // Les images sont découpées dans les planches d'aperçus qui servent à l'avance rapide.
 import { t } from 'i18next';
 import { seekTo, formatDuration } from './player.js';
+import { addStyle } from './playerBar.js';
 
 const KEYS = { ok: 13, back: 27, left: 37, up: 38, right: 39, down: 40 };
 
@@ -36,6 +37,25 @@ function element(parent, style, text) {
     return node;
 }
 
+// Vignette d'un chapitre pour les composants de YouTube, qui n'acceptent qu'une adresse : celle de la planche,
+// suivie d'un repère que les règles ci-dessous traduisent en découpe.
+export function pictureFor(spec, chapter) {
+    const board = parseStoryboard(spec);
+    if (!board) return null;
+    const { columns, rows } = board;
+    const tag = (column, row) => `ttx-f${column}-${row}-${columns}x${rows}`;
+    const share = (index, count) => (count > 1 ? Math.round(index / (count - 1) * 10000) / 100 : 0);
+    let css = '';
+    for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+            css += `[style*="${tag(column, row)}"] { background-size: ${columns * 100}% ${rows * 100}% !important; background-position: ${share(column, columns)}% ${share(row, rows)}% !important; }`;
+        }
+    }
+    addStyle(css);
+    const frame = frameAt(board, chapter.time / 1000 + 12);
+    return `${frame.url}#${tag(frame.column, frame.row)}`;
+}
+
 // Image du chapitre : la case voulue de la planche d'aperçus.
 function fillPicture(picture, board, chapter, width, height) {
     if (!board) return;
@@ -49,7 +69,6 @@ function fillPicture(picture, board, chapter, width, height) {
 
 // Rangée horizontale au-dessus de la barre de lecture : Haut depuis la barre l'ouvre, comme le propose
 // YouTube, Gauche et Droite parcourent, OK lance le chapitre, Bas ou Retour referment.
-const CARDS = 5;
 let strip = null;
 let provider = null;
 
@@ -63,21 +82,24 @@ const currentIndex = (chapters) => {
     return Math.max(0, chapters.filter((chapter) => chapter.time <= now).length - 1);
 };
 
+// Même présentation que la rangée de YouTube : le chapitre choisi au centre, grandes images, nom dessous,
+// horodatage sous le seul chapitre choisi.
 function renderStrip() {
     const { root, chapters, board, selected } = strip;
-    const width = Math.round(window.innerWidth * 0.165);
+    const width = Math.round(window.innerWidth * 0.175);
     const height = Math.round(width * 9 / 16);
-    const first = Math.max(0, Math.min(chapters.length - CARDS, selected - 2));
     const playing = currentIndex(chapters);
     while (root.firstChild) root.removeChild(root.firstChild);
-    chapters.slice(first, first + CARDS).forEach((chapter, i) => {
-        const on = first + i === selected;
-        const card = element(root, `width:${width}px;margin:0 0.3vw;padding:0.4vw;border-radius:0.7vw;background:${on ? '#fff' : '#212121'};color:${on ? '#000' : '#fff'};`);
-        const picture = element(card, `width:${width}px;height:${height}px;border-radius:0.5vw;overflow:hidden;background-color:#000;`);
+    for (let index = selected - 3; index <= selected + 3; index++) {
+        const chapter = chapters[index];
+        const card = element(root, `width:${width}px;flex:none;margin:0 0.48vw;text-align:center;font-weight:bold;font-size:1.25vw;color:${index === selected ? '#fff' : '#aaa'};`);
+        if (!chapter) continue;
+        const picture = element(card, `width:${width}px;height:${height}px;border-radius:0.4vw;overflow:hidden;background-color:#000;`);
         fillPicture(picture, board, chapter, width, height);
-        element(card, 'font-size:1.2vw;height:1.6vw;margin-top:0.3vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', chapter.name);
-        element(card, `font-size:1.1vw;opacity:0.7;${first + i === playing ? 'border-bottom:3px solid #ff0033;' : 'border-bottom:3px solid transparent;'}`, formatDuration(Math.floor(chapter.time / 1000)));
-    });
+        element(card, 'height:1.7vw;margin-top:1vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;', chapter.name);
+        const time = index === selected ? formatDuration(Math.floor(chapter.time / 1000)) : '';
+        element(card, `font-weight:normal;height:1.7vw;margin-top:0.2vw;color:${index === playing ? '#ff4e45' : '#fff'};`, time);
+    }
 }
 
 function closeStrip() {
@@ -105,7 +127,7 @@ function aimedIndex(chapters) {
     return currentIndex(chapters);
 }
 
-export function openStripNow() {
+function openStripNow() {
     if (strip || document.querySelector('.ttx-overlay')) return false;
     const data = provider && provider();
     if (!data) return false;

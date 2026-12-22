@@ -1,6 +1,6 @@
 import { t } from 'i18next';
 
-function marker(title, start, duration, videoID, i) {
+function marker(title, start, duration, videoID, i, picture) {
     return {
         title: {
             simpleText: title
@@ -10,11 +10,17 @@ function marker(title, start, duration, videoID, i) {
         thumbnailDetails: {
             thumbnails: [
                 {
-                    url: `https://i.ytimg.com/vi/${videoID}/hqdefault.jpg`,
+                    url: picture || `https://i.ytimg.com/vi/${videoID}/hqdefault.jpg`,
                     width: 320,
                     height: 180
                 }
             ]
+        },
+        // OK sur une ligne de la liste des chapitres : aller au passage.
+        onTap: {
+            innertubeCommand: {
+                seekToVideoTimestampCommand: { videoId: videoID, offsetFromVideoStartMilliseconds: String(start) }
+            }
         },
         onActive: {
             innertubeCommand: {
@@ -23,11 +29,11 @@ function marker(title, start, duration, videoID, i) {
                     entityBatchUpdate: {
                         mutations: [
                             {
-                                entityKey: `${videoID}${start}${duration}`,
+                                entityKey: `${videoID}-sync`,
                                 type: 'ENTITY_MUTATION_TYPE_REPLACE',
                                 payload: {
                                     markersEngagementPanelSyncEntity: {
-                                        key: `${videoID}${start}${duration}`,
+                                        key: `${videoID}-sync`,
                                         panelId: 'engagement-panel-macro-markers-description-chapters',
                                         activeItemIndex: i,
                                         syncEnabled: true
@@ -97,11 +103,11 @@ function markerEntity(videoID, markers) {
     }
 }
 
-export function chapterMarkers(videoID, chapters, videoDuration) {
+export function chapterMarkers(videoID, chapters, videoDuration, pictureOf) {
     const markers = chapters.filter((chapter) => chapter.time < videoDuration).map((chapter, i, list) => {
         const next = list[i + 1];
         const duration = (next ? next.time : videoDuration) - chapter.time;
-        return marker(chapter.name, String(chapter.time), String(duration), videoID, i);
+        return marker(chapter.name, String(chapter.time), String(duration), videoID, i, pictureOf && pictureOf(chapter));
     });
     return markerEntity(videoID, markers);
 }

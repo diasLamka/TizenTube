@@ -4,7 +4,7 @@ import { configRead } from '../../config.js';
 import resolveCommand from '../../resolveCommand.js';
 import { chapterMarkers } from '../../ui/chapters.js';
 import { chaptersFromText } from './lists.js';
-import { setStripProvider } from './chapterList.js';
+import { setStripProvider, pictureFor } from './chapterList.js';
 import { t } from 'i18next';
 
 // Par vidéo : la liste des chapitres (vide s'il n'y en a pas), ou la promesse qui la cherche.
@@ -37,7 +37,7 @@ function load(videoId) {
 
 function show(videoId, chapters, duration) {
     if (!chapters.length || window.location.hash.indexOf(videoId) === -1) return;
-    const entity = chapterMarkers(videoId, chapters, duration);
+    const entity = chapterMarkers(videoId, chapters, duration, (chapter) => pictureFor(boards.get(videoId), chapter));
     resolveCommand({ entityUpdateCommand: { entityBatchUpdate: { mutations: [entity] } } });
     resolveCommand({ loadMarkersCommand: { visibleOnLoadKeys: [entity.entityKey], entityKeys: [entity.entityKey] } });
 }
@@ -52,6 +52,32 @@ setStripProvider(() => {
     const chapters = ready.get(videoId);
     return chapters && chapters.length && boards.has(videoId) ? { chapters, spec: boards.get(videoId) } : null;
 });
+
+// La liste de YouTube : son panneau est fourni avec la commande qui l'ouvre.
+function openPanel(videoId) {
+    const panelIdentifier = 'engagement-panel-macro-markers-description-chapters';
+    return {
+        showEngagementPanelEndpoint: {
+            panelIdentifier,
+            globalConfiguration: {
+                reuseModelAndState: false,
+                initialState: {
+                    engagementPanelSectionListRenderer: {
+                        panelIdentifier,
+                        header: { engagementPanelTitleHeaderRenderer: { title: { runs: [{ text: t('player.chapters.title') }] } } },
+                        content: {
+                            macroMarkersListViewModel: {
+                                macroMarkerListEntityKey: `${videoId}-key`,
+                                context: 'MACRO_MARKERS_LIST_VIEW_MODEL_CONTEXT_DETAIL_VIEW',
+                                markersEngagementPanelSyncEntityKey: `${videoId}-sync`
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    };
+}
 
 // Sous la description, la section « Chapitres » de YouTube, avec ses images. YouTube ne la met pas sur
 // toutes les vidéos : là où elle manque, on l'ajoute, et elle lit les mêmes repères que la barre.
@@ -70,8 +96,8 @@ function listInDescription(response) {
                 macroMarkersListViewModel: {
                     title: { content: t('player.chapters.title') },
                     macroMarkerListEntityKey: `${videoId}-key`,
-                    // OK sur le bloc ouvre la rangée d'images, d'où l'on choisit le chapitre.
-                    rendererContext: { commandContext: { onTap: { innertubeCommand: { customAction: { action: 'TTX_CHAPTER_STRIP' } } } } }
+                    // OK sur le bloc ouvre la liste verticale des chapitres, comme sur les vidéos où YouTube en a.
+                    rendererContext: { commandContext: { onTap: { innertubeCommand: openPanel(videoId) } } }
                 }
             });
         });
