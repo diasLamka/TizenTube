@@ -172,30 +172,19 @@ function onKey(event) {
 ['keydown', 'keypress', 'keyup'].forEach((type) => window.addEventListener(type, onKey, true));
 
 // Après le choix d'un chapitre dans la liste de YouTube, son Retour quitte la vidéo (même sur les chapitres
-// d'origine) : on ferme alors la liste et la description nous-mêmes.
+// d'origine) : on ferme donc la liste et la description dès que la lecture s'est déplacée.
 const LIST_ITEM = 'ytlr-macro-markers-list-view-model ytlr-menu-item';
-let picked = false;
-let swallowBack = false;
+let lastOk = 0;
 
-function onListKey(event) {
-    if (document.querySelector('.ttx-overlay')) return;
-    if (event.type === 'keydown' && event.keyCode === KEYS.ok) {
-        if (document.querySelector(`${LIST_ITEM}.zylon-focus, ${LIST_ITEM} .zylon-focus`)) picked = true;
-        return;
-    }
-    if (event.keyCode !== KEYS.back) return;
-    if (event.type === 'keydown') {
-        swallowBack = picked && !!document.querySelector(LIST_ITEM);
-        picked = false;
-        if (swallowBack) {
-            for (const targetId of ['engagement-panel-macro-markers-description-chapters', 'video-description-ep-identifier']) {
-                resolveCommand({ changeEngagementPanelVisibilityAction: { targetId, visibility: 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN' } });
-            }
-        }
-    }
-    if (!swallowBack) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-}
+window.addEventListener('keydown', (event) => {
+    if (event.keyCode === KEYS.ok) lastOk = Date.now();
+}, true);
 
-for (const type of ['keydown', 'keypress', 'keyup']) window.addEventListener(type, onListKey, true);
+document.addEventListener('seeking', () => {
+    // Un saut sans appui récent sur OK (passage sponsorisé, par exemple) laisse la liste ouverte.
+    if (Date.now() - lastOk > 3000 || !document.querySelector(LIST_ITEM)) return;
+    lastOk = 0;
+    for (const targetId of ['engagement-panel-macro-markers-description-chapters', 'video-description-ep-identifier']) {
+        resolveCommand({ changeEngagementPanelVisibilityAction: { targetId, visibility: 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN' } });
+    }
+}, true);
