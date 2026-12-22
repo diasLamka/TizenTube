@@ -28,8 +28,13 @@ export function applyPipLayout(video = document.querySelector('video')) {
 // Ferme le mini lecteur : la lecture s'arrête et la vidéo disparaît.
 export function closePip() {
     const video = document.querySelector('video');
+    if (video) video.pause();
+    leavePip(video);
+}
+
+// Rend à la vidéo et au lecteur leur place normale, sans toucher à la lecture.
+export function leavePip(video = document.querySelector('video')) {
     if (video) {
-        video.pause();
         ['width', 'height', 'top', 'left'].forEach((name) => video.style.removeProperty(name));
         video.ttxPipPlaced = null;
     }

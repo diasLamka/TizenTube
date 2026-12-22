@@ -51,6 +51,9 @@ export function isPipVideo(video, flag) {
     return matchesPipLayout(rect, window.innerWidth, window.innerHeight);
 }
 
+// Une page de lecture est ouverte : la vidéo doit être en grand, plus dans le mini lecteur.
+export const isWatchPage = (hash) => /^#\/watch\b/.test(hash);
+
 export function pipActive() {
     return isPipVideo(document.querySelector('video'), window.isPipPlaying);
 }

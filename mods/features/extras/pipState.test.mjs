@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import test from 'node:test';
-import { nextOf, pipLayout, PIP_CORNERS, setPanelOpen, visibleCorner } from './pipState.js';
+import { nextOf, pipLayout, PIP_CORNERS, setPanelOpen, visibleCorner, isWatchPage } from './pipState.js';
 
 test('la taille moyenne reprend la position d\'origine du mini lecteur', () => {
     const layout = pipLayout('bottomRight', 'medium', 1920, 1080);
@@ -39,4 +39,10 @@ test('un panneau latéral ouvert range la vidéo à gauche, sans changer de haut
     assert.equal(visibleCorner('bottomRight'), 'bottomLeft');
     setPanelOpen(false);
     assert.equal(visibleCorner('bottomRight'), 'bottomRight');
+});
+
+test('seule la page de lecture fait quitter le mini lecteur', () => {
+    assert.equal(isWatchPage('#/watch?v=abc'), true);
+    assert.equal(isWatchPage('#/'), false);
+    assert.equal(isWatchPage('#/browse?c=FEsubscriptions'), false);
 });

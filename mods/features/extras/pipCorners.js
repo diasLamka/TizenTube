@@ -9,8 +9,8 @@
 // Le cadre est donc rangé dans ce conteneur, avec des coordonnées relatives à lui.
 
 import { configRead } from '../../config.js';
-import { PIP_COLORS, isPipVideo, setPanelOpen } from './pipState.js';
-import { applyPipLayout } from '../pictureInPicture.js';
+import { PIP_COLORS, isPipVideo, setPanelOpen, isWatchPage, setDodge } from './pipState.js';
+import { applyPipLayout, leavePip } from '../pictureInPicture.js';
 
 // Rayon et épaisseur en centièmes de largeur d'écran. L'épaisseur doit dépasser
 // 0,42 fois le rayon pour que les coins carrés restent entièrement cachés.
@@ -85,6 +85,12 @@ function sidePanelOpen() {
 
 function update() {
     const video = document.querySelector('video');
+    // Sans cela, une vidéo ouverte pendant que le mini lecteur tourne serait remise dans son coin.
+    if (window.isPipPlaying && isWatchPage(window.location.hash)) {
+        setDodge(false);
+        setPanelOpen(false);
+        leavePip(video);
+    }
     if (video && window.isPipPlaying && video === window.ttxPipElement && setPanelOpen(sidePanelOpen())) applyPipLayout(video);
     // Le mini lecteur est actif mais YouTube a remis sa propre taille (vidéo lancée puis Retour aussitôt) : on la reprend.
     if (video && window.isPipPlaying && video === window.ttxPipElement && !isPipVideo(video, false)) applyPipLayout(video);
