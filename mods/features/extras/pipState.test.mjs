@@ -22,3 +22,12 @@ test('les coins se suivent en boucle', () => {
     assert.strictEqual(nextOf(PIP_CORNERS, 'bottomLeft'), 'bottomRight');
     assert.strictEqual(nextOf(PIP_CORNERS, 'bottomRight'), 'topRight');
 });
+
+import { matchesPipLayout } from './pipState.js';
+
+test('reconnaît un emplacement du mini lecteur, pas un Short ni un aperçu', () => {
+    const l = pipLayout('topLeft', 'small', 1920, 1080);
+    assert.ok(matchesPipLayout(l, 1920, 1080));
+    assert.ok(!matchesPipLayout({ left: 700, top: 100, width: 400, height: 710 }, 1920, 1080));
+    assert.ok(!matchesPipLayout({ left: 160, top: 240, width: 720, height: 405 }, 1920, 1080));
+});

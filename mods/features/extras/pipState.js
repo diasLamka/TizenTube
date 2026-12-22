@@ -32,15 +32,23 @@ export function pipLayout(corner, size, width, height) {
     };
 }
 
-// Cette vidéo est-elle celle du mini lecteur ? Sa position a été posée par applyPipLayout (pictureInPicture.js).
+// Le rectangle est-il l'un des emplacements possibles du mini lecteur (4 coins, 3 tailles) ?
+// Une vidéo d'accueil en aperçu ou un Short ont d'autres dimensions et ne sont jamais pris pour lui.
+export function matchesPipLayout(rect, width, height) {
+    return PIP_CORNERS.some((corner) => PIP_SIZES.some((size) => {
+        const layout = pipLayout(corner, size, width, height);
+        return Math.abs(rect.left - layout.left) <= 3 && Math.abs(rect.top - layout.top) <= 3
+            && Math.abs(rect.width - layout.width) <= 3 && Math.abs(rect.height - layout.height) <= 3;
+    }));
+}
+
+// Cette vidéo est-elle celle du mini lecteur ? La page l'a posée (applyPipLayout), ou, après un relancement de l'app,
+// elle garde sa place : on la reconnaît alors à son emplacement exact.
 export function isPipVideo(video, flag) {
-    if (!video) return false;
-    // Après un relancement de l'app, la vidéo garde sa place sans que la page l'ait posée : left et top suffisent à la reconnaître.
-    const placed = !!video.style.left && !!video.style.top;
-    if (!placed && !flag) return false;
+    if (!video || !video.style.left || !video.style.top) return false;
     const rect = video.getBoundingClientRect();
-    // Pendant le passage en plein écran, la vidéo grandit avant que l'état ne change.
-    return !!rect.width && rect.width < window.innerWidth / 2;
+    if (!rect.width || rect.width >= window.innerWidth / 2) return false;
+    return matchesPipLayout(rect, window.innerWidth, window.innerHeight);
 }
 
 export function pipActive() {

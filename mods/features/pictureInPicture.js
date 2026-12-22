@@ -21,6 +21,7 @@ export function applyPipLayout(video = document.querySelector('video')) {
     video.style.top = `${layout.top}px`;
     video.style.left = `${layout.left}px`;
     video.ttxPipPlaced = `${video.style.left}|${video.style.top}`;
+    window.ttxPipElement = video;
     window.ttxPipStartedAt = Date.now();
 }
 

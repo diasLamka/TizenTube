@@ -24,6 +24,7 @@ function overlayHost() {
     if (clock) {
         // L'interface de YouTube recouvre les éléments sans z-index : le conteneur passe au premier plan.
         clock.style.zIndex = '2147483646';
+        clock.ttxRaised = true;
         clock.style.pointerEvents = 'none';
         return clock;
     }
@@ -58,6 +59,12 @@ function setStyle(node, style) {
 }
 
 function hideAll() {
+    // Le conteneur ne reste pas au premier plan quand il n'y a rien à montrer : il ne doit gêner aucun bouton.
+    const clock = document.getElementById('tizentube-clock');
+    if (clock && clock.ttxRaised) {
+        clock.style.zIndex = '';
+        clock.ttxRaised = false;
+    }
     ['ttx-pip-frame', 'ttx-pip-title', 'ttx-pip-bar'].forEach((id) => {
         const node = document.getElementById(id);
         if (node) {
@@ -71,7 +78,7 @@ function hideAll() {
 function update() {
     const video = document.querySelector('video');
     // Le mini lecteur est actif mais YouTube a remis sa propre taille (vidéo lancée puis Retour aussitôt) : on la reprend.
-    if (video && window.isPipPlaying && !isPipVideo(video, false)) applyPipLayout(video);
+    if (video && window.isPipPlaying && video === window.ttxPipElement && !isPipVideo(video, false)) applyPipLayout(video);
     const rect = pipRect(video);
     const unit = window.innerWidth / 100;
 
