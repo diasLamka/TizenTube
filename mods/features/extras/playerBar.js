@@ -142,7 +142,15 @@ function stillRight(video) {
 }
 
 // Avec des chapitres, la barre est faite d'un élément par chapitre : on colore le chapitre en cours
-// (sa partie lue), ceux qui le précèdent et ceux que YouTube peint en rouge quand on avance.
+// (sa partie lue), ceux qui le précèdent et ceux que YouTube peint d'une couleur pleine (rouge en avançant,
+// blanc en revenant en arrière). Les chapitres non lus, eux, sont translucides.
+function isSolid(style) {
+    const parts = (/rgba?\(([^)]+)\)/.exec(style.backgroundColor) || [])[1];
+    if (!parts) return false;
+    const values = parts.split(',');
+    return values.length < 4 || Number(values[3]) > 0.95;
+}
+
 function chapterFills(watch) {
     const current = watch.querySelector('[idomkey="current-chapter"]');
     const limit = current ? current.getBoundingClientRect().left : null;
@@ -151,7 +159,7 @@ function chapterFills(watch) {
         // La couleur d'origine n'est lisible que sans notre marquage.
         element.removeAttribute(FLAG);
         element.removeAttribute(SLICE);
-        return isRed(window.getComputedStyle(element)) || (limit !== null && element.getBoundingClientRect().right <= limit + 1);
+        return isSolid(window.getComputedStyle(element)) || (limit !== null && element.getBoundingClientRect().right <= limit + 1);
     });
     return current ? played.concat(current) : played;
 }
