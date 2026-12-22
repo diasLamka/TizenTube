@@ -42,8 +42,8 @@ function element(parent, style, text) {
 // Image du chapitre : la case voulue de la planche d'aperçus.
 function fillPicture(picture, board, chapter, width, height) {
     if (!board) return;
-    // Cinq secondes après le début : le tout premier plan est souvent noir.
-    const frame = frameAt(board, chapter.time / 1000 + 5);
+    // Douze secondes après le début : les premiers plans sont souvent noirs.
+    const frame = frameAt(board, chapter.time / 1000 + 12);
     picture.style.backgroundImage = `url("${frame.url}")`;
     picture.style.backgroundRepeat = 'no-repeat';
     picture.style.backgroundSize = `${width * board.columns}px ${height * board.rows}px`;
@@ -129,7 +129,7 @@ function openStrip(event) {
     event.stopImmediatePropagation();
     const root = document.createElement('div');
     root.className = 'ttx-strip ttx-overlay';
-    root.setAttribute('style', 'position:fixed;left:0;width:100%;top:38%;display:flex;justify-content:center;z-index:99998;font-family:Roboto,sans-serif;');
+    root.setAttribute('style', 'position:fixed;left:0;width:100%;top:35%;display:flex;justify-content:center;z-index:99998;font-family:Roboto,sans-serif;');
     strip = { root, chapters: data.chapters, board: parseStoryboard(data.spec), selected: currentIndex(data.chapters), closing: false };
     document.body.appendChild(root);
     renderStrip();
