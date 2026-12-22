@@ -4,8 +4,7 @@ import { configRead } from '../../config.js';
 import resolveCommand from '../../resolveCommand.js';
 import { chapterMarkers } from '../../ui/chapters.js';
 import { chaptersFromText } from './lists.js';
-import { button } from './menuKit.js';
-import { openChapterList, setStripProvider } from './chapterList.js';
+import { setStripProvider } from './chapterList.js';
 import { t } from 'i18next';
 
 // Par vidéo : la liste des chapitres (vide s'il n'y en a pas), ou la promesse qui la cherche.
@@ -54,24 +53,25 @@ setStripProvider(() => {
     return chapters && chapters.length && boards.has(videoId) ? { chapters, spec: boards.get(videoId) } : null;
 });
 
-export function showChapterList(videoId) {
-    load(videoId).then((chapters) => openChapterList(chapters, boards.get(videoId)));
-}
-
-// Sous le texte du panneau « Description » : un bouton qui ouvre la liste en images.
+// Sous la description, la section « Chapitres » de YouTube, avec ses images. YouTube ne la met pas sur
+// toutes les vidéos : là où elle manque, on l'ajoute, et elle lit les mêmes repères que la barre.
 function listInDescription(response) {
     const panels = response && response.engagementPanels;
     if (!Array.isArray(panels)) return;
     panels.forEach((panel) => {
         const items = panel?.engagementPanelSectionListRenderer?.content?.structuredDescriptionContentRenderer?.items;
-        const at = Array.isArray(items) ? items.findIndex((item) => item.expandableVideoDescriptionBodyRenderer) : -1;
-        if (at === -1) return;
+        if (!Array.isArray(items) || items.some((item) => item.macroMarkersListViewModel)) return;
         const videoId = response.currentVideoEndpoint?.watchEndpoint?.videoId || (window.location.hash.match(/[?&]v=([\w-]{11})/) || [])[1];
         if (!videoId) return;
         load(videoId).then((chapters) => {
-            if (!chapters.length) return;
-            items.splice(at + 1, 0, button(t('player.chapters.title'), 'TTX_CHAPTER_LIST', videoId,
-                { close: true, subtitle: String(chapters.length), icon: 'SKIP_NEXT' }));
+            if (!chapters.length || items.some((item) => item.macroMarkersListViewModel)) return;
+            const transcript = items.findIndex((item) => item.videoDescriptionTranscriptSectionRenderer);
+            items.splice(transcript === -1 ? items.length : transcript, 0, {
+                macroMarkersListViewModel: {
+                    title: { content: t('player.chapters.title') },
+                    macroMarkerListEntityKey: `${videoId}-key`
+                }
+            });
         });
     });
 }

@@ -1,5 +1,4 @@
 // Menus des marque-pages, de la liste « à finir », du temps disponible et des groupes de chaînes.
-import { showChapterList } from './chapters.js';
 import { t } from 'i18next';
 import resolveCommand from '../../resolveCommand.js';
 import { showToast } from '../../ui/ytUI.js';
@@ -92,7 +91,6 @@ export const libraryActions = {
     TTX_BOOKMARKS_REMOVE_MENU: () => removeMenu(false),
     TTX_REMOVE_BOOKMARK: ({ videoId, time }) => { removeBookmark(videoId, time); removeMenu(true); },
     TTX_GO_TO: (time) => seekTo(Number(time)),
-    TTX_CHAPTER_LIST: (videoId) => showChapterList(videoId),
     TTX_UNFINISHED_MENU: () => unfinishedMenu(false),
     TTX_UNFINISHED_REMOVE_MENU: () => unfinishedMenu(false, true),
     TTX_FORGET_UNFINISHED: (id) => { forgetUnfinished(id); unfinishedMenu(true, true); },
