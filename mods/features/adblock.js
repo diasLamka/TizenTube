@@ -1,5 +1,5 @@
 import { configRead } from '../config.js';
-import Chapters from '../ui/chapters.js';
+import { captureChapters } from './extras/chapters.js';
 import resolveCommand from '../resolveCommand.js';
 import { timelyAction, longPressData, MenuServiceItemRenderer, ShelfRenderer, TileRenderer, ButtonRenderer, showToast } from '../ui/ytUI.js';
 import { findFeedbackToken } from '../utils/innerTubeCalls.js';
@@ -246,25 +246,7 @@ JSON.parse = function () {
         ));
       }
     }
-    /*
-   
-    Chapters are disabled due to the API removing description data which was used to generate chapters
-   
-    if (r?.contents?.singleColumnWatchNextResults?.results?.results?.contents && configRead('enableChapters')) {
-      const chapterData = Chapters(r);
-      r.frameworkUpdates.entityBatchUpdate.mutations.push(chapterData);
-      resolveCommand({
-        "clickTrackingParams": "null",
-        "loadMarkersCommand": {
-          "visibleOnLoadKeys": [
-            chapterData.entityKey
-          ],
-          "entityKeys": [
-            chapterData.entityKey
-          ]
-        }
-      });
-    }*/
+    captureChapters(r);
 
     // Manual SponsorBlock Skips
 

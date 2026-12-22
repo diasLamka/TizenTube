@@ -1,28 +1,5 @@
 import { t } from 'i18next';
 
-function parseTimestamps(input) {
-    var lines = input.trim().split('\n');
-    var result = [];
-    var timestampRegex = /^\d+:\d{2}/;
-
-    for (var i = 0; i < lines.length; i++) {
-        var line = lines[i];
-        var match = line.match(timestampRegex);
-        if (match) {
-            var timePart = match[0];
-            var parts = line.split(' ');
-            parts.shift();
-            var timeParts = timePart.split(':');
-            var minutes = parseInt(timeParts[0], 10);
-            var seconds = parseInt(timeParts[1], 10);
-            var milliseconds = (minutes * 60 + seconds) * 1000;
-            var name = parts.join(' ');
-            result.push({ time: milliseconds, name: name });
-        }
-    }
-    return result;
-}
-
 function marker(title, start, duration, videoID, i) {
     return {
         title: {
@@ -120,20 +97,11 @@ function markerEntity(videoID, markers) {
     }
 }
 
-export default function Chapters(video) {
-    const videoID = video.contents.singleColumnWatchNextResults.results.results.contents[0].itemSectionRenderer.contents[0].videoMetadataRenderer.videoId;
-    const videoDescription = video.contents.singleColumnWatchNextResults.results.results.contents[0].itemSectionRenderer.contents[0].videoMetadataRenderer.description.runs[0].text;
-    const chapters = parseTimestamps(videoDescription);
-    const videoDuration = document.getElementsByTagName('video')[0].duration * 1000;
-    let markers = [];
-
-    for (let i = 0; i < chapters.length; i++) {
-        const chapter = chapters[i];
-        const nextChapter = chapters[i + 1];
-        const duration = nextChapter ? nextChapter.time - chapter.time : videoDuration - chapter.time;
-        markers.push(marker(chapter.name, String(chapter.time), String(duration), videoID, i));
-    }
-
-    const markerEntityData = markerEntity(videoID, markers);
-    return markerEntityData;
+export function chapterMarkers(videoID, chapters, videoDuration) {
+    const markers = chapters.filter((chapter) => chapter.time < videoDuration).map((chapter, i, list) => {
+        const next = list[i + 1];
+        const duration = (next ? next.time : videoDuration) - chapter.time;
+        return marker(chapter.name, String(chapter.time), String(duration), videoID, i);
+    });
+    return markerEntity(videoID, markers);
 }
