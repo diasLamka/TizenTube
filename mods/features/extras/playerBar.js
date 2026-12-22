@@ -25,8 +25,45 @@ export const barColorLabel = (color) => COLOR_NAMES[color] ? t(`extras.bar.color
 
 // Une couleur unie, ou le dégradé qui suit la progression.
 const isPaint = (color) => color === 'gradient' || isHexColor(color);
-// « fixed » cale le dégradé sur l'écran : il reste continu d'un chapitre à l'autre.
-const GRADIENT = 'linear-gradient(90deg, #3ea6ff, #b388ff 35%, #ff5fa2 65%, #ff0033)';
+// Repères du dégradé : position sur la barre (0 à 1) et couleur.
+const STOPS = [[0, [62, 166, 255]], [0.35, [179, 136, 255]], [0.65, [255, 95, 162]], [1, [255, 0, 51]]];
+
+function colorAt(position) {
+    const next = Math.max(1, STOPS.findIndex((stop) => stop[0] >= position));
+    const from = STOPS[next - 1];
+    const to = STOPS[next];
+    const ratio = Math.min(1, Math.max(0, (position - from[0]) / (to[0] - from[0])));
+    return `rgb(${from[1].map((value, i) => Math.round(value + (to[1][i] - value) * ratio)).join(', ')})`;
+}
+
+// Portion du dégradé comprise entre deux positions de la barre.
+function slice(start, end) {
+    const inner = STOPS.filter((stop) => stop[0] > start && stop[0] < end)
+        .map((stop) => `${colorAt(stop[0])} ${Math.round((stop[0] - start) / (end - start) * 100)}%`);
+    return `linear-gradient(90deg, ${[colorAt(start)].concat(inner, colorAt(end)).join(', ')})`;
+}
+
+// Cobalt ignore « background-attachment » : avec des chapitres, chaque élément reçoit sa propre tranche,
+// pour que le dégradé reste continu du début à la fin de la barre.
+const SLICE = 'data-ttx-slice';
+let sliceStyle = null;
+
+function paintSlices(watch, elements) {
+    const rects = Array.prototype.map.call(watch.querySelectorAll('[idomkey^="chapter-"]'), (e) => e.getBoundingClientRect());
+    const left = Math.min.apply(null, rects.map((r) => r.left));
+    const width = Math.max.apply(null, rects.map((r) => r.right)) - left;
+    if (!(width > 0)) return;
+    const css = elements.map((element, i) => {
+        const rect = element.getBoundingClientRect();
+        element.setAttribute(SLICE, String(i));
+        return `[${FLAG}][${SLICE}="${i}"] { background-image: ${slice((rect.left - left) / width, (rect.right - left) / width)} !important; }`;
+    }).join('\n');
+    if (!sliceStyle) {
+        sliceStyle = document.createElement('style');
+        document.head.appendChild(sliceStyle);
+    }
+    if (sliceStyle.textContent !== css) sliceStyle.textContent = css;
+}
 
 // Couleur essayée dans le sélecteur, avant d'être choisie.
 let preview = null;
@@ -46,7 +83,7 @@ function barStyle() {
     const size = Number(configRead('progressBarSize'));
     let css = '';
     if (isHexColor(color)) css += `[${FLAG}] { background: ${color} !important; background-image: none !important; }`;
-    if (color === 'gradient') css += `[${FLAG}] { background-image: ${GRADIENT} !important; background-attachment: fixed !important; }`;
+    if (color === 'gradient') css += `[${FLAG}] { background-image: ${slice(0, 1)} !important; }`;
     if (size !== 1 && BAR_SIZES.indexOf(size) !== -1) css += `[${SIZE_FLAG}] { transform: scaleY(${size}) !important; }`;
     const shade = SHADES[configRead('controlsShade')];
     if (shade) css += `ytlr-watch-default [idomkey="shadow"] { background: ${shade} !important; }`;
@@ -114,6 +151,7 @@ function chapterFills(watch) {
     const played = segments.filter((element) => {
         // La couleur d'origine n'est lisible que sans notre marquage.
         element.removeAttribute(FLAG);
+        element.removeAttribute(SLICE);
         return isRed(window.getComputedStyle(element)) || (limit !== null && element.getBoundingClientRect().right <= limit + 1);
     });
     return current ? played.concat(current) : played;
@@ -138,6 +176,7 @@ function recolorBar() {
     unmark(FLAG, colored.concat(Array.from(extra).filter((element) => element.isConnected)));
     unmark(SIZE_FLAG, sized);
     colored.forEach((element) => element.setAttribute(FLAG, '1'));
+    if (chapterBar.length && (preview || configRead('progressBarColor')) === 'gradient') paintSlices(watch, chapterBar);
     sized.forEach((element) => element.setAttribute(SIZE_FLAG, '1'));
 }
 
