@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import test from 'node:test';
-import { nextOf, pipLayout, PIP_CORNERS } from './pipState.js';
+import { nextOf, pipLayout, PIP_CORNERS, setPanelOpen, visibleCorner } from './pipState.js';
 
 test('la taille moyenne reprend la position d\'origine du mini lecteur', () => {
     const layout = pipLayout('bottomRight', 'medium', 1920, 1080);
@@ -30,4 +30,13 @@ test('reconnaît un emplacement du mini lecteur, pas un Short ni un aperçu', ()
     assert.ok(matchesPipLayout(l, 1920, 1080));
     assert.ok(!matchesPipLayout({ left: 700, top: 100, width: 400, height: 710 }, 1920, 1080));
     assert.ok(!matchesPipLayout({ left: 160, top: 240, width: 720, height: 405 }, 1920, 1080));
+});
+
+test('un panneau latéral ouvert range la vidéo à gauche, sans changer de hauteur', () => {
+    assert.equal(setPanelOpen(true), true);
+    assert.equal(setPanelOpen(true), false);
+    assert.equal(visibleCorner('topRight'), 'topLeft');
+    assert.equal(visibleCorner('bottomRight'), 'bottomLeft');
+    setPanelOpen(false);
+    assert.equal(visibleCorner('bottomRight'), 'bottomRight');
 });

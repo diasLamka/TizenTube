@@ -9,7 +9,7 @@
 // Le cadre est donc rangé dans ce conteneur, avec des coordonnées relatives à lui.
 
 import { configRead } from '../../config.js';
-import { PIP_COLORS, isPipVideo } from './pipState.js';
+import { PIP_COLORS, isPipVideo, setPanelOpen } from './pipState.js';
 import { applyPipLayout } from '../pictureInPicture.js';
 
 // Rayon et épaisseur en centièmes de largeur d'écran. L'épaisseur doit dépasser
@@ -75,8 +75,17 @@ function hideAll() {
     });
 }
 
+// Panneau latéral de YouTube affiché à droite (menu d'une vidéo par appui long, par exemple).
+function sidePanelOpen() {
+    const panel = document.querySelector('ytlr-overlay-panel-renderer');
+    if (!panel) return false;
+    const rect = panel.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && rect.left < window.innerWidth && rect.right > window.innerWidth / 2;
+}
+
 function update() {
     const video = document.querySelector('video');
+    if (video && window.isPipPlaying && video === window.ttxPipElement && setPanelOpen(sidePanelOpen())) applyPipLayout(video);
     // Le mini lecteur est actif mais YouTube a remis sa propre taille (vidéo lancée puis Retour aussitôt) : on la reprend.
     if (video && window.isPipPlaying && video === window.ttxPipElement && !isPipVideo(video, false)) applyPipLayout(video);
     const rect = pipRect(video);

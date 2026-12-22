@@ -55,8 +55,16 @@ export function pipActive() {
     return isPipVideo(document.querySelector('video'), window.isPipPlaying);
 }
 
-// Le menu du mini lecteur occupe le côté droit : pendant qu'il est ouvert, la vidéo se range à gauche.
+// Les menus latéraux (celui du mini lecteur, ceux de YouTube) occupent le côté droit : pendant qu'ils sont ouverts,
+// la vidéo se range à gauche.
 let dodging = false;
+let panelOpen = false;
+// Rend vrai quand l'état change : la vidéo doit alors être replacée.
+export const setPanelOpen = (value) => {
+    const changed = panelOpen !== value;
+    panelOpen = value;
+    return changed;
+};
 export const setDodge = (value) => { dodging = value; };
 export const isDodging = () => dodging;
-export const visibleCorner = (corner) => dodging ? (corner.indexOf('top') === 0 ? 'topLeft' : 'bottomLeft') : corner;
+export const visibleCorner = (corner) => dodging || panelOpen ? (corner.indexOf('top') === 0 ? 'topLeft' : 'bottomLeft') : corner;
