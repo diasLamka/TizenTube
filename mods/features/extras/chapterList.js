@@ -3,6 +3,7 @@
 import { t } from 'i18next';
 import { seekTo, formatDuration } from './player.js';
 import { addStyle } from './playerBar.js';
+import resolveCommand from '../../resolveCommand.js';
 
 const KEYS = { ok: 13, back: 27, left: 37, up: 38, right: 39, down: 40 };
 
@@ -169,3 +170,32 @@ function onKey(event) {
 }
 
 ['keydown', 'keypress', 'keyup'].forEach((type) => window.addEventListener(type, onKey, true));
+
+// Après le choix d'un chapitre dans la liste de YouTube, son Retour quitte la vidéo (même sur les chapitres
+// d'origine) : on ferme alors la liste et la description nous-mêmes.
+const LIST_ITEM = 'ytlr-macro-markers-panel-item-view-model';
+let picked = false;
+let swallowBack = false;
+
+function onListKey(event) {
+    if (document.querySelector('.ttx-overlay')) return;
+    if (event.type === 'keydown' && event.keyCode === KEYS.ok) {
+        if (document.querySelector(`${LIST_ITEM}.zylon-focus, ${LIST_ITEM} .zylon-focus`)) picked = true;
+        return;
+    }
+    if (event.keyCode !== KEYS.back) return;
+    if (event.type === 'keydown') {
+        swallowBack = picked && !!document.querySelector(LIST_ITEM);
+        picked = false;
+        if (swallowBack) {
+            for (const targetId of ['engagement-panel-macro-markers-description-chapters', 'video-description-ep-identifier']) {
+                resolveCommand({ changeEngagementPanelVisibilityAction: { targetId, visibility: 'ENGAGEMENT_PANEL_VISIBILITY_HIDDEN' } });
+            }
+        }
+    }
+    if (!swallowBack) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+}
+
+for (const type of ['keydown', 'keypress', 'keyup']) window.addEventListener(type, onListKey, true);
