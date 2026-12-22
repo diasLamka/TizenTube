@@ -101,7 +101,7 @@ let appCommit;
 let launcherHash;
 try {
     git('fetch', 'origin', 'live');
-    git('worktree', 'add', '--detach', work, 'origin/live');
+    git('worktree', 'add', '--detach', work, 'FETCH_HEAD');
     copyFileSync(built, join(work, 'app.js'));
     copyFileSync(loader, join(work, 'loader.js'));
     copyFileSync(built, join(work, 'userScript.js'));
