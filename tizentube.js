@@ -8,7 +8,7 @@
     if (window.__ttxLauncher) return;
     window.__ttxLauncher = true;
 
-    var APP = '40991dca8379d630f4c04c403034b210bbdaff1c';
+    var APP = '84c81b771b68070cd9b4a88e20db95fd35d9ed61';
     var URL = 'https://cdn.jsdelivr.net/gh/diasLamka/TizenTube@' + APP + '/app.js';
     var KEY = 'ttx_app_copy';
 
