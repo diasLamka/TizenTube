@@ -121,6 +121,19 @@ function closeStrip() {
 // La barre de lecture a-t-elle la main ?
 const barFocused = () => !!document.querySelector('ytlr-progress-bar.zylon-focus, ytlr-progress-bar .zylon-focus');
 
+// Chapitre visé par le curseur : pendant qu'on avance, ce n'est pas encore celui qui est lu.
+function aimedIndex(chapters) {
+    const current = document.querySelector('ytlr-watch-default [idomkey="current-chapter"]');
+    if (current) {
+        const left = current.getBoundingClientRect().left;
+        const segment = Array.prototype.find.call(document.querySelectorAll('ytlr-watch-default [idomkey^="chapter-"]'),
+            (element) => Math.abs(element.getBoundingClientRect().left - left) < 2);
+        const index = segment ? Number(segment.getAttribute('idomkey').slice('chapter-'.length)) : -1;
+        if (index >= 0 && index < chapters.length) return index;
+    }
+    return currentIndex(chapters);
+}
+
 function openStrip(event) {
     if (event.type !== 'keydown' || event.keyCode !== KEYS.up || document.querySelector('.ttx-overlay') || !barFocused()) return;
     const data = provider && provider();
@@ -129,8 +142,8 @@ function openStrip(event) {
     event.stopImmediatePropagation();
     const root = document.createElement('div');
     root.className = 'ttx-strip ttx-overlay';
-    root.setAttribute('style', 'position:fixed;left:0;width:100%;top:35%;display:flex;justify-content:center;z-index:99998;font-family:Roboto,sans-serif;');
-    strip = { root, chapters: data.chapters, board: parseStoryboard(data.spec), selected: currentIndex(data.chapters), closing: false };
+    root.setAttribute('style', 'position:fixed;left:0;width:100%;top:30%;height:32%;display:flex;align-items:center;justify-content:center;background:#0f0f0f;z-index:99998;font-family:Roboto,sans-serif;');
+    strip = { root, chapters: data.chapters, board: parseStoryboard(data.spec), selected: aimedIndex(data.chapters), closing: false };
     document.body.appendChild(root);
     renderStrip();
 }
