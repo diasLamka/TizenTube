@@ -16,6 +16,12 @@ function marker(title, start, duration, videoID, i) {
                 }
             ]
         },
+        // Un appui sur la carte du chapitre, dans la description, va au passage.
+        onTap: {
+            innertubeCommand: {
+                watchEndpoint: { videoId: videoID, startTimeSeconds: Math.floor(Number(start) / 1000) }
+            }
+        },
         onActive: {
             innertubeCommand: {
                 clickTrackingParams: null,
