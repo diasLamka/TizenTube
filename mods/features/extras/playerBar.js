@@ -46,7 +46,7 @@ function slice(start, end) {
 // Cobalt ignore « background-attachment » : avec des chapitres, chaque élément reçoit sa propre tranche,
 // pour que le dégradé reste continu du début à la fin de la barre.
 const SLICE = 'data-ttx-slice';
-let sliceStyle = null;
+let sliceCss = '';
 
 function paintSlices(watch, elements) {
     const rects = Array.prototype.map.call(watch.querySelectorAll('[idomkey^="chapter-"]'), (e) => e.getBoundingClientRect());
@@ -58,11 +58,10 @@ function paintSlices(watch, elements) {
         element.setAttribute(SLICE, String(i));
         return `[${FLAG}][${SLICE}="${i}"] { background-image: ${slice((rect.left - left) / width, (rect.right - left) / width)} !important; }`;
     }).join('\n');
-    if (!sliceStyle) {
-        sliceStyle = document.createElement('style');
-        document.head.appendChild(sliceStyle);
+    if (sliceCss !== css) {
+        sliceCss = css;
+        applyStyle();
     }
-    if (sliceStyle.textContent !== css) sliceStyle.textContent = css;
 }
 
 // Couleur essayée dans le sélecteur, avant d'être choisie.
@@ -187,7 +186,8 @@ let sheet = null;
 let style = null;
 
 function applyStyle() {
-    const css = barStyle();
+    const gradient = (preview || configRead('progressBarColor')) === 'gradient';
+    const css = barStyle() + (gradient ? sliceCss : '');
     if (sheet === null) {
         sheet = false;
         try {
