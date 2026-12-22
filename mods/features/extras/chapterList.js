@@ -173,7 +173,7 @@ function onKey(event) {
 
 // Après le choix d'un chapitre dans la liste de YouTube, son Retour quitte la vidéo (même sur les chapitres
 // d'origine) : on ferme alors la liste et la description nous-mêmes.
-const LIST_ITEM = 'ytlr-macro-markers-panel-item-view-model';
+const LIST_ITEM = 'ytlr-macro-markers-list-view-model ytlr-menu-item';
 let picked = false;
 let swallowBack = false;
 
