@@ -82,6 +82,7 @@ function barStyle() {
     const size = Number(configRead('progressBarSize'));
     let css = '';
     if (isHexColor(color)) css += `[${FLAG}] { background: ${color} !important; background-image: none !important; }`;
+    if (isPaint(color)) css += `[${IDLE}] { background: rgba(255, 255, 255, 0.3) !important; }`;
     if (color === 'gradient') css += `[${FLAG}] { background-image: ${slice(0, 1)} !important; }`;
     if (size !== 1 && BAR_SIZES.indexOf(size) !== -1) css += `[${SIZE_FLAG}] { transform: scaleY(${size}) !important; }`;
     const shade = SHADES[configRead('controlsShade')];
@@ -141,27 +142,27 @@ function stillRight(video) {
     return Math.abs(bar.played.getBoundingClientRect().width - width * (video.currentTime / video.duration)) <= Math.max(8, width * 0.03);
 }
 
-// Avec des chapitres, la barre est faite d'un élément par chapitre : on colore le chapitre en cours
-// (sa partie lue), ceux qui le précèdent et ceux que YouTube peint d'une couleur pleine (rouge en avançant,
-// blanc en revenant en arrière). Les chapitres non lus, eux, sont translucides.
-function isSolid(style) {
-    const parts = (/rgba?\(([^)]+)\)/.exec(style.backgroundColor) || [])[1];
-    if (!parts) return false;
-    const values = parts.split(',');
-    return values.length < 4 || Number(values[3]) > 0.95;
-}
+// Avec des chapitres, la barre est faite d'un élément par chapitre. La couleur va jusqu'au curseur et pas
+// plus loin : les chapitres finis avant lui, puis la partie lue du chapitre en cours. Les autres sont remis en
+// gris, sinon YouTube y laisse du blanc ou du rouge quand on avance ou recule.
+const IDLE = 'data-ttx-idle';
 
 function chapterFills(watch) {
     const current = watch.querySelector('[idomkey="current-chapter"]');
-    const limit = current ? current.getBoundingClientRect().left : null;
     const segments = Array.prototype.slice.call(watch.querySelectorAll('[idomkey^="chapter-"]'));
+    if (!current || !segments.length) return [];
+    const limit = current.getBoundingClientRect().left;
     const played = segments.filter((element) => {
-        // La couleur d'origine n'est lisible que sans notre marquage.
-        element.removeAttribute(FLAG);
         element.removeAttribute(SLICE);
-        return isSolid(window.getComputedStyle(element)) || (limit !== null && element.getBoundingClientRect().right <= limit + 1);
+        const done = element.getBoundingClientRect().right <= limit + 1;
+        if (done) element.removeAttribute(IDLE);
+        else {
+            element.removeAttribute(FLAG);
+            element.setAttribute(IDLE, '1');
+        }
+        return done;
     });
-    return current ? played.concat(current) : played;
+    return played.concat(current);
 }
 
 // Au changement de chapitre, YouTube repeint en rouge : on recolore aussitôt, avant l'affichage,
@@ -208,6 +209,7 @@ function recolorBar() {
     // Remis à normal : tout ce qui a été marqué et ne l'est plus perd son marquage, rien d'autre à défaire.
     unmark(FLAG, colored.concat(Array.from(extra).filter((element) => element.isConnected)));
     unmark(SIZE_FLAG, sized);
+    if (!chapterBar.length) unmark(IDLE, []);
     colored.forEach((element) => element.setAttribute(FLAG, '1'));
     if (chapterBar.length && (preview || configRead('progressBarColor')) === 'gradient') paintSlices(watch, chapterBar);
     sized.forEach((element) => element.setAttribute(SIZE_FLAG, '1'));
