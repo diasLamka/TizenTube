@@ -69,7 +69,9 @@ function listInDescription(response) {
             items.splice(transcript === -1 ? items.length : transcript, 0, {
                 macroMarkersListViewModel: {
                     title: { content: t('player.chapters.title') },
-                    macroMarkerListEntityKey: `${videoId}-key`
+                    macroMarkerListEntityKey: `${videoId}-key`,
+                    // OK sur le bloc ouvre la rangée d'images, d'où l'on choisit le chapitre.
+                    rendererContext: { commandContext: { onTap: { innertubeCommand: { customAction: { action: 'TTX_CHAPTER_STRIP' } } } } }
                 }
             });
         });
